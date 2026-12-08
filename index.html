@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Timetable Maker</title>
+<meta name="description" content="Set up your school, generate clash-free timetables, drag tiles to rearrange, and download as PDF, Word or Excel.">
+<meta name="theme-color" content="#0F2F2B"><link rel="icon" href="data:image/svg+xml,%3Csvg width='34' height='34' viewBox='0 0 34 34' aria-hidden='true'%3E%3Crect width='34' height='34' rx='8' fill='%231B433D'/%3E%3Cg fill='%237FB3A9'%3E%3Crect x='7' y='7' width='6' height='6' rx='1.5'/%3E%3Crect x='14' y='7' width='6' height='6' rx='1.5'/%3E%3Crect x='21' y='7' width='6' height='6' rx='1.5'/%3E%3Crect x='7' y='14' width='6' height='6' rx='1.5'/%3E%3Crect x='21' y='14' width='6' height='6' rx='1.5'/%3E%3Crect x='7' y='21' width='6' height='6' rx='1.5'/%3E%3Crect x='14' y='21' width='6' height='6' rx='1.5'/%3E%3C/g%3E%3Crect x='14' y='14' width='6' height='6' rx='1.5' fill='%23F5B921'/%3E%3Crect x='21' y='21' width='6' height='6' rx='1.5' fill='%237FB3A9'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script><style>
+:root{--ink:#0F2F2B;--bg:#F2F5F4;--c:#fff;--t:#16211F;--m:#5B6B67;--p:#0B6E5A;--ph:#095A4A;--pl:#E2F1ED;--y:#F5B921;--b:#DDE3E1;--er:#B42318;--erl:#FDECEA;--ok:#14663F;--okl:#E6F4EC}
+*{box-sizing:border-box}html{scroll-padding-top:90px}
+body{margin:0;font:15px/1.5 'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--t);-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+.side{background:var(--ink);color:#E7F0EE;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
+.brand{display:flex;gap:11px;align-items:center;padding:0 6px}.brand b{display:block;font-size:17px;line-height:1.15;color:#fff;letter-spacing:-.01em}.brand span{font-size:12px;color:#9DB8B3}
+.steps{display:flex;flex-direction:column;gap:2px}
+.steps button{display:flex;gap:12px;align-items:center;width:100%;padding:10px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:left;font:inherit;color:#C4D6D2;position:relative}
+.steps button:hover{background:#ffffff12}.steps button.on{background:#ffffff1f;color:#fff}
+.steps button.on::before{content:'';position:absolute;left:-16px;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--y)}
+.steps .n{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #5E8680;display:grid;place-items:center;font-size:12.5px;font-weight:600}
+.steps .dn .n{background:var(--y);border-color:var(--y);color:var(--ink)}
+.steps b{display:block;font-weight:600;font-size:14.5px;line-height:1.25}.steps small{display:block;font-size:12px;color:#8FB0AA;line-height:1.3}.steps .on small{color:#BFD6D1}
+.data{margin-top:auto;display:grid;gap:8px;padding:14px 6px 0;border-top:1px solid #ffffff1f}.data p{margin:0 0 4px;font-size:12px;color:#8FB0AA;line-height:1.45}.data .row{margin:0}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 32px;background:#F2F5F4F2;backdrop-filter:blur(8px);border-bottom:1px solid var(--b)}
+.top h1{margin:0;font-size:21px;letter-spacing:-.015em;line-height:1.2}.top p{margin:2px 0 0;color:var(--m);font-size:13px}
+.act{display:flex;gap:14px;align-items:center;flex-wrap:wrap}#need{font-size:13px;color:var(--m)}#need.okk{color:var(--ok);font-weight:600}
+main{max-width:1120px;padding:24px 32px 72px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:22px 24px;margin-bottom:16px;overflow-x:auto}
+h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}h3{margin:22px 0 8px;font-size:14px;font-weight:700}
+.m{color:var(--m);font-size:13.5px}p.m{margin:0 0 14px;max-width:74ch}
+label{display:block;font-size:13px;font-weight:500;color:#33423F;margin:10px 0 4px}
+input,select{font:inherit;font-size:14.5px;padding:8px 10px;border:1px solid #C9D2CF;border-radius:7px;background:#fff;color:var(--t);max-width:100%;min-height:38px}
+input:hover,select:hover{border-color:#9FB0AB}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2.5px solid #2B9D86;outline-offset:1px}
+input[type=number]{width:72px}input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:var(--p)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 18px}.g input:not([type=checkbox]),.g select{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}
+button.b{background:var(--p);color:#fff;border:0;padding:9px 16px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600;font-size:14px;min-height:38px;transition:background .15s}
+button.b:hover{background:var(--ph)}button.b.s{background:var(--pl);color:var(--ph)}button.b.s:hover{background:#CFE7E1}
+button.b.d{background:var(--erl);color:var(--er)}button.b.d:hover{background:#F9D7D3}button.b:disabled{opacity:.45;cursor:not-allowed}
+button.b.gen{background:var(--y);color:var(--ink);font-weight:700;padding:9px 20px}button.b.gen:hover{background:#E5AA0F}
+button.b.gh{background:#ffffff14;color:#E7F0EE;font-weight:500}button.b.gh:hover{background:#ffffff26}button.b.gh.d{background:none;color:#FFB4AB}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--b);padding:7px 9px;text-align:center;font-size:13px}
+th{background:#EAF1EF;font-weight:600;color:#23332F}td.l,th.l{text-align:left}
+td input:not([type=checkbox]){width:100%;min-width:90px}td input[type=number]{width:72px;min-width:0}
+td.blk{background:#FBD5D0}td.brk{background:#F0F3F2;color:var(--m)}
+td.clash{background:#FFE2B8!important;box-shadow:inset 0 0 0 2px #E58A00}
+td.ed{cursor:grab;box-shadow:inset 3px 0 0 #0F2F2B40}td.ed:hover{outline:2px solid var(--p);outline-offset:-2px}td.over{outline:2px dashed var(--p);background:var(--pl)!important}
+td.rh{position:sticky;left:0;z-index:1;background:#EAF1EF}
+.ma{font-weight:700;font-size:13.5px;color:#10201D;line-height:1.25}.sb{font-size:11.5px;color:#3E524D}.rh{font-weight:700}
+.bl td{padding:0}.bl button{width:100%;min-width:52px;border:0;background:#EAF6EF;color:var(--ok);padding:7px 4px;cursor:pointer;font:inherit;font-size:12px;font-weight:500}
+.bl button:hover{background:#D5EEDF}.bl button.x{background:#F9CFC9;color:var(--er);font-weight:700}
+.chips label{display:inline-flex;gap:6px;align-items:center;margin:3px 14px 3px 0;color:var(--t);font-size:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--pl);color:var(--ph);border-radius:999px;padding:3px 6px 3px 12px;margin:3px 6px 3px 0;font-size:13px;font-weight:500}
+.chip a{cursor:pointer;color:var(--m);width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px}.chip a:hover{background:#fff;color:var(--er)}
+.err,.ok{padding:12px 14px;border-radius:8px;margin:0 0 10px;font-size:14px;border:1px solid}
+.err{background:var(--erl);color:#8E1B12;border-color:#F4C7C2}.err[style]{border-color:#F2D9A0}.ok{background:var(--okl);color:var(--ok);border-color:#BFE3CE}
+.gr{border:1px solid var(--b);border-radius:8px;padding:12px;margin:10px 0}
+details.dt{border:1px solid var(--b);border-radius:10px;background:#fff;margin-bottom:10px}
+details.dt>summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}details.dt>summary::-webkit-details-marker{display:none}
+details.dt>summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--p);border-bottom:2px solid var(--p);transform:rotate(-45deg);transition:transform .15s}
+details.dt[open]>summary::before{transform:rotate(45deg)}details.dt[open]>summary{border-bottom:1px solid var(--b)}details.dt>.in{padding:6px 18px 18px;overflow-x:auto}
+#mod,.ov{display:none;position:fixed;inset:0;background:#0F2F2B99;backdrop-filter:blur(2px);align-items:center;justify-content:center;z-index:50;padding:16px}.ov{display:flex}
+#mod .card,.ov .card{width:100%;max-width:400px;margin:0;box-shadow:0 20px 50px #0F2F2B55}#mod select{width:100%}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:8px;font-size:14px;z-index:60;box-shadow:0 8px 24px #0004;max-width:90vw}
+@media(max-width:960px){.app{display:block}.side{position:static;height:auto;padding:14px 12px;gap:12px}.steps{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
+.steps button{width:auto;flex:none;padding:8px 10px}.steps button.on::before,.steps small,.data p{display:none}.data{margin:0;border:0;padding:0}.data .row{gap:8px}
+.top,main{padding-left:16px;padding-right:16px}.card{padding:18px 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+html{--z:1}.side,.content{zoom:var(--z)}.side{height:calc(100vh/var(--z))}
+.skip{position:absolute;left:-999px;top:8px;background:var(--y);color:var(--ink);padding:8px 14px;border-radius:7px;z-index:99;font-weight:600}.skip:focus{left:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{font:inherit;font-size:14px;padding:7px 12px;border:1px solid #C9D2CF;background:var(--c);color:var(--t);border-radius:7px;cursor:pointer;min-height:38px}
+.seg button[aria-checked=true]{background:var(--p);border-color:var(--p);color:#fff;font-weight:600}.sw small{display:block;font-size:12.5px;font-weight:400}.ov .set{max-width:460px;max-height:92vh;overflow-y:auto}
+html[data-th=dark]{--bg:#0D1514;--c:#15201E;--t:#E6EEEC;--m:#9DB1AC;--b:#2C3C39;--p:#13806A;--ph:#0F6A57;--pl:#1E3A35;--erl:#3A1D1A;--okl:#16301F;color-scheme:dark}
+html[data-th=dark] th,html[data-th=dark] td.rh{background:#1E2D2A;color:#DCE8E5}
+html[data-th=dark] input,html[data-th=dark] select,html[data-th=dark] details.dt,html[data-th=dark] .seg button{background:var(--c);border-color:#3A4D49;color:var(--t)}
+html[data-th=dark] .seg button[aria-checked=true]{background:var(--p);color:#fff}
+html[data-th=dark] .b.s,html[data-th=dark] .chip{color:#BFE6DC}html[data-th=dark] .b.s:hover{background:#285149}html[data-th=dark] .top{background:#0D1514F2}
+html[data-th=dark] .bl button{background:#173326;color:#9BE0B8}html[data-th=dark] .bl button.x{background:#5A241F;color:#FFB4AB}
+html[data-th=dark] .err{color:#FFB4AB;border-color:#6A2B26}html[data-th=dark] .ok{color:#9BE0B8;border-color:#27573A}html[data-th=dark] td.blk{background:#5A2A26}html[data-th=dark] td.brk{background:#1B2826}
+html[data-th=hc]{--bg:#fff;--c:#fff;--t:#000;--m:#1F1F1F;--b:#000;--p:#004D3D;--ph:#00382C;--pl:#DCEFEA}
+html[data-th=hc] input,html[data-th=hc] select{border:1.5px solid #000}html[data-th=hc] th,html[data-th=hc] td.rh{background:#D5E7E2;color:#000}html[data-th=hc] .b.s,html[data-th=hc] .chip{color:#00382C}
+html[data-fn=easy] body{font-family:'Atkinson Hyperlegible',system-ui,sans-serif;letter-spacing:.01em;line-height:1.6}
+html[data-rm="1"] *{transition:none!important;animation:none!important}
+html[data-fc="1"] :focus-visible{outline:3px solid #FFB000!important;outline-offset:2px;box-shadow:0 0 0 2px #000}
+</style></head><body>
+<a class="skip" href="#panel">Skip to content</a><div class="app"><aside class="side"><div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1B433D"/><g fill="#7FB3A9"><rect x="7" y="7" width="6" height="6" rx="1.5"/><rect x="14" y="7" width="6" height="6" rx="1.5"/><rect x="21" y="7" width="6" height="6" rx="1.5"/><rect x="7" y="14" width="6" height="6" rx="1.5"/><rect x="21" y="14" width="6" height="6" rx="1.5"/><rect x="7" y="21" width="6" height="6" rx="1.5"/><rect x="14" y="21" width="6" height="6" rx="1.5"/></g><rect x="14" y="14" width="6" height="6" rx="1.5" fill="#F5B921"/><rect x="21" y="21" width="6" height="6" rx="1.5" fill="#7FB3A9"/></svg><div><b>School Timetable Maker</b><span>Clash-free timetables</span></div></div>
+<nav class="steps" id="nav" aria-label="Setup steps"></nav>
+<div class="data"><button class="b gh" onclick="openSet()">Settings &amp; accessibility</button><p>Your work is kept in this browser. Save a data file to back it up or open it on another computer.</p>
+<div class="row"><button class="b gh" onclick="saveFile()">Save to file</button><button class="b gh" onclick="$('#up').click()">Load from file</button></div>
+<input type="file" id="up" accept=".json,application/json" style="display:none" onchange="loadFile(this)"><button class="b gh d" onclick="resetAll()">Reset everything</button></div></aside>
+<div class="content"><header class="top"><div><h1 id="ttl">School</h1><p id="sub"></p></div>
+<div class="act"><span id="need"></span><button class="b gen" id="genBtn" onclick="gen()">Generate timetable</button></div></header>
+<main><div id="msg" aria-live="polite"></div><div id="panel" tabindex="-1"></div><div id="out"></div></main></div></div><div id="mod"></div>
+<script>
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],KEY='ttm3',OLD='ttm2';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const def=()=>({school:{name:'',term:'',startDay:0,days:5,periods:8,dur:40,start:'08:00',breaks:[{name:'Break',after:4,dur:20}],ctf:false,layout:'rows'},grades:[],teachers:[],subjects:[],restr:[],par:[],apart:[],ct:{},tt:null,step:1});
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD))||def()}catch(e){S=def()}
+S=Object.assign(def(),S);
+const mig=()=>{S.apart=S.apart||[];S.school.spread=S.school.spread??4;S.school.fl=S.school.fl??1;S.teachers.forEach(t=>t.off=t.off||[]);S.apart.forEach(g=>g.id=g.id||uid());S.restr.forEach(r=>{if(Array.isArray(r.cells)){const o={};(r.grades||[]).forEach(g=>o[g]=[...r.cells]);r.cells=o;delete r.grades}r.tg=r.tg||{};r.id=r.id||uid()});
+ S.subjects.forEach(s=>{s.id=s.id||uid();s.days=s.days||[];s.pers=s.pers||[];s.per=s.per||{};Object.values(s.per).forEach(p=>{if(!p.ts)p.ts=p.t?[p.t]:[];delete p.t})});S.par.forEach(g=>g.id=g.id||uid())};mig();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const setP=(p,v)=>{const a=p.split('|');let o=S;for(let i=0;i<a.length-1;i++){if(o[a[i]]==null)o[a[i]]={};o=o[a[i]]}o[a[a.length-1]]=v};
+const getP=p=>p.split('|').reduce((o,k)=>o==null?o:o[k],S);
+const inp=(p,t='text',x='')=>`<input type="${t}" data-p="${esc(p)}" value="${esc(getP(p))}" ${x}>`;
+const sel=(p,opts,x='')=>`<select data-p="${esc(p)}" ${x}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(getP(p))==String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,a+i]);
+const classes=()=>S.grades.map(g=>({g:g.name,key:g.name}));
+const dayName=d=>DAYS[(+S.school.startDay+d)%7];
+const PAL=['#C7D2FE','#FBCFE8','#BBF7D0','#FDE68A','#BAE6FD','#FED7AA','#DDD6FE','#FECACA','#A7F3D0','#E9D5FF','#FEF08A','#BFDBFE','#FBD5C8','#CCFBF1','#E0E7FF','#FCE7F3'];
+const subCol=n=>PAL[Math.max(0,S.subjects.findIndex(s=>s.name===n))%PAL.length],grCol=n=>PAL[(Math.max(0,S.grades.findIndex(g=>g.name===n))+3)%PAL.length];
+const cfg=()=>({D:+S.school.days,P:+S.school.periods,brk:new Set(S.school.breaks.map(b=>+b.after))});
+const all=()=>S.tt?Object.values(S.tt).flat():[];
+const blks=(c,i)=>(S.tt[c]||[]).filter(b=>i>=b.s&&i<b.s+b.len);
+const UI={};
+const det=(id,title,body)=>`<details class="dt" ${UI[id]?'open':''} ontoggle="UI['${id}']=this.open"><summary>${title}</summary><div class="in">${body}</div></details>`;
+function restr(g,i){const P=+S.school.periods,k=Math.floor(i/P)+'-'+i%P;return S.restr.find(r=>(r.cells[g]||[]).includes(k))}
+function restrBlocks(){const{D,P}=cfg(),o=[];S.restr.forEach(r=>S.grades.forEach(g=>(r.cells[g.name]||[]).forEach(k=>{const[d,p]=k.split('-').map(Number);
+ if(d<D&&p<P)((r.tg||{})[g.name]||[]).forEach(t=>o.push({id:'r'+o.length,c:'__r',t,s:d*P+p,len:1,rn:r.name,g:g.name}))})));
+ S.teachers.forEach(t=>(t.off||[]).forEach(k=>{const[d,p]=k.split('-').map(Number);if(d<D&&p<P)o.push({id:'r'+o.length,c:'__r',t:t.name,s:d*P+p,len:1,rn:'Unavailable',g:'',off:true})}));return o}
+function render(){
+ const st=status(),names=['School','Grades','Teachers','Subjects','Restrictions & Rules','Summary'];
+ $('#nav').innerHTML=names.map((n,i)=>`<button class="${S.step==i+1?'on':''} ${i<4&&S._ok[i]?'dn':''}" ${S.step==i+1?'aria-current="step"':''} onclick="S.step=${i+1};save();render()"><span class="n">${i<4&&S._ok[i]?'✓':i+1}</span><span><b>${n}</b><small>${st[i]}</small></span></button>`).join('');
+ $('#ttl').textContent=names[S.step-1];$('#sub').textContent=S.school.name?S.school.name+(S.school.term?', '+S.school.term:''):'Set up your school to get started';
+ $('#panel').innerHTML=[p1,p2,p3,p4,p5,p6][S.step-1]();
+ document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{
+  setP(e.dataset.p,e.type==='checkbox'?e.checked:e.type==='number'?(e.value===''?'':+e.value):e.value);save();e.dataset.r?render():need()});
+ need();renderOut();
+}
+function status(){const sc=S.school;S._ok=[!!sc.name.trim(),S.grades.length>0,S.teachers.length>0,S.subjects.some(x=>Object.values(x.per||{}).some(v=>+v.n))];
+ return[sc.name?'Done':'Required',S.grades.length+' grades',S.teachers.length+' teachers',S.subjects.length+' subjects',S.restr.length+' restrictions · '+S.par.length+' parallel · '+S.apart.length+' keep-apart',(o=>o?o+' over capacity':'All grades fit')(sumData().rows.filter(r=>r.diff<0).length)];}
+function need(){const ok=S._ok||[],miss=['school name','grades','teachers','subject periods'].filter((_,i)=>!ok[i]);
+ $('#genBtn').disabled=miss.length>0;$('#need').textContent=miss.length?'Still needed: '+miss.join(', '):'Ready to generate';$('#need').className=miss.length?'':'okk';}
+function times(){const sc=S.school,[h,m]=sc.start.split(':').map(Number);let t=h*60+m;const f=x=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0'),items=[];
+ for(let p=0;p<sc.periods;p++){items.push({t:'p',i:p,label:`P${p+1}\n${f(t)}-${f(t+ +sc.dur)}`});t+=+sc.dur;
+  sc.breaks.filter(b=>+b.after==p+1).forEach(b=>{items.push({t:'b',label:`${b.name||'Break'}\n${f(t)}-${f(t+ +b.dur)}`});t+=+b.dur})}
+ return{items,end:f(t)};}
+/* ---------- steps ---------- */
+function p1(){const sc=S.school,tm=times();
+ return`<div class="card"><h2>School</h2><p class="m">Name, teaching days, periods and hours.</p>
+ <div class="g"><div><label>School name *</label>${inp('school|name')}</div><div><label>Term / academic year</label>${inp('school|term')}</div>
+ <div><label>Week starts on</label>${sel('school|startDay',DAYS.map((d,i)=>[i,d]),'data-r=1')}</div>
+ <div><label>Days per week</label>${sel('school|days',rng(2,7),'data-r=1')}</div>
+ <div><label>Periods per day</label>${sel('school|periods',rng(4,10),'data-r=1')}</div>
+ <div><label>Period duration (min)</label>${inp('school|dur','number','data-r=1')}</div>
+ <div><label>Start time</label>${inp('school|start','time','data-r=1')}</div>
+ <div><label>Timetable layout</label>${sel('school|layout',[['rows','Days in rows'],['cols','Days in columns']])}</div></div>
+ <h3>Breaks</h3>${sc.breaks.map((b,i)=>`<div class="row">${inp('school|breaks|'+i+'|name','text','placeholder=Name data-r=1')}<span class="m">after period</span>${sel('school|breaks|'+i+'|after',rng(1,sc.periods-1),'data-r=1')}${inp('school|breaks|'+i+'|dur','number','data-r=1')}<span class="m">min</span><button class="b d" onclick="S.school.breaks.splice(${i},1);save();render()">Remove</button></div>`).join('')}
+ <button class="b s" onclick="S.school.breaks.push({name:'Break',after:1,dur:15});save();render()">+ Add break</button>
+ <h3>Rules</h3><label class="chips"><input type="checkbox" data-p="school|ctf" ${sc.ctf?'checked':''}> Class teacher takes the first period (when possible)</label>
+ <div class="row"><div><label>Give every teacher lessons in the first and last period (at least 2 a week, or 1 if not possible)</label>${sel('school|fl',[[1,'On'],[0,'Off']])}</div></div>
+ <div class="row"><div><label>Teacher spacing (avoid long runs of back-to-back lessons and long free gaps)</label>${sel('school|spread',[[0,'Off'],[2,'Light'],[4,'Normal'],[8,'Strong']])}</div></div>
+ <p class="m">Preview: ${sc.start} → ${tm.end} · ${sc.periods} periods · ${dayName(0)} – ${dayName(sc.days-1)}</p>
+ <button class="b" onclick="S.step=2;save();render()">Next: Grades →</button></div>`}
+function p2(){return`<div class="card"><h2>Grades</h2><p class="m">Add grades one by one. You can add more at any time without redoing anything else.</p>
+ <div class="row"><div><label>Grade name</label><input id="gN" placeholder="e.g. Grade 6"></div><button class="b" onclick="addG()">Add grade</button></div>
+ ${S.grades.length?`<table style="margin-top:10px"><tr><th class="l">Grade</th><th class="l">Class teacher</th><th></th></tr>${S.grades.map((g,i)=>`<tr><td class="l"><b>${esc(g.name)}</b></td><td class="l">${sel('ct|'+g.name,[['','— none —'],...S.teachers.map(t=>[t.name,t.name])])}</td><td><button class="b d" onclick="delG(${i})">✕</button></td></tr>`).join('')}</table><p class="m" style="margin-top:8px">The class teacher is shown on that grade's timetable. If <b>Class teacher takes the first period</b> is ticked in the School step, the generator also gives them the first period with their own grade whenever possible.</p>`:'<p class="m">No grades yet.</p>'}</div>`}
+function addG(){const n=$('#gN').value.trim();if(n&&!S.grades.some(g=>g.name===n))S.grades.push({name:n});save();render()}
+const delG=i=>dlg('Delete '+S.grades[i].name+'?','Its subject periods, restrictions and class teacher are removed too.',()=>delG0(i));function delG0(i){const n=S.grades[i].name;S.grades.splice(i,1);S.subjects.forEach(s=>delete s.per[n]);S.restr.forEach(r=>{delete r.cells[n];delete r.tg[n]});S.par.forEach(g=>g.mem=g.mem.filter(m=>m.g!==n));S.apart.forEach(g=>g.mem=g.mem.filter(m=>m.g!==n));delete S.ct[n];if(S.tt)delete S.tt[n];save();render()}
+function p3(){return`<div class="card"><h2>Teachers</h2><p class="m">Just a list of names. You choose who teaches what in the Subjects step. Renaming here updates everywhere.</p>
+ <div class="row"><div><label>Teacher name</label><input id="tN"></div><button class="b" onclick="addT()">Add teacher</button></div>
+ <table><tr><th class="l">Name</th><th>Lessons / week</th><th>Max / day</th><th>Max in a row</th><th></th></tr>${S.teachers.map((t,i)=>`<tr><td class="l"><input value="${esc(t.name)}" onchange="renT(${i},this.value)">${wlLine(t.name)}</td>${wlCells(t.name)}<td>${inp('teachers|'+i+'|maxDay','number','min=1')}</td><td>${inp('teachers|'+i+'|maxRow','number','min=1')}</td><td><button class="b d" onclick="delT(${i})">✕</button></td></tr>`).join('')}</table><p class="m">Leave Max fields blank for no limit. Open a teacher below to block days/periods they can't work (e.g. part-timers).</p></div>
+ ${S.teachers.map((t,i)=>det('tav'+i,esc(t.name)+' – availability'+((t.off||[]).length?` <span class="m">· ${t.off.length} periods blocked</span>`:''),offGrid(i))).join('')}`}
+function workload(name){const sc=S.school,by={};let n=0;S.subjects.forEach(sb=>S.grades.forEach(g=>{const v=(sb.per||{})[g.name];if(v&&+v.n&&(v.ts||[]).includes(name)){by[sb.name]=(by[sb.name]||0)+ +v.n;n+=+v.n}}));
+ S.par.forEach(pg=>{const pl=parPlan(pg),mine=pg.mem.filter(m=>((((S.subjects.find(x=>x.name===m.sub)||{}).per||{})[m.g]||{}).ts||[]).includes(name));if(mine.length>1){const cut=(mine.length-1)*pl.P;n-=cut;by[mine[0].sub]=(by[mine[0].sub]||0)-cut}});
+ all().forEach(b=>{if(coT(b).includes(name)){by[b.sub+' (extra)']=(by[b.sub+' (extra)']||0)+b.len;n+=b.len}});const rb=restrBlocks().filter(x=>x.t===name),du={},off=rb.filter(x=>x.off).length;rb.forEach(x=>{if(!x.off)du[x.s]=x});const dl=Object.values(du);dl.forEach(x=>{by[x.rn]=(by[x.rn]||0)+1});n+=dl.length;return{n,by,duty:dl.length,free:sc.days*sc.periods-n-off}}
+const wlLine=name=>{const w=workload(name),a=Object.entries(w.by).map(([k,v])=>esc(k)+' '+v).join(' · ');return a?`<div class="m" style="font-size:12px;margin-top:3px">${a}</div>`:''};
+const wlCells=name=>{const w=workload(name);return`<td><b>${w.n}</b></td>`};
+const offGrid=ti=>{const t=S.teachers[ti],sc=S.school,o=t.off||[];return`<table class="bl"><tr><th></th>${Array.from({length:+sc.periods},(_,p)=>`<th>P${p+1}</th>`).join('')}</tr>${Array.from({length:+sc.days},(_,d)=>`<tr><th class="l">${dayName(d)}</th>${Array.from({length:+sc.periods},(_,p)=>{const x=o.includes(d+'-'+p);return`<td style="padding:0"><button class="${x?'x':''}" onclick="tgO(${ti},${d},${p})">${x?'Off':'Free'}</button></td>`}).join('')}</tr>`).join('')}</table><p class="m">Red = this teacher can't be given lessons then.</p>`};
+function tgO(ti,d,p){const t=S.teachers[ti];t.off=t.off||[];const k=d+'-'+p,j=t.off.indexOf(k);j<0?t.off.push(k):t.off.splice(j,1);save();render()}
+function addT(){const n=$('#tN').value.trim();if(n&&!S.teachers.some(t=>t.name===n))S.teachers.push({name:n,off:[]});save();render()}
+const mapT=f=>{S.subjects.forEach(s=>Object.values(s.per).forEach(p=>p.ts=f(p.ts||[])));S.restr.forEach(r=>{for(const g in r.tg)r.tg[g]=f(r.tg[g])});for(const g in S.ct)if(!f([S.ct[g]]).length)S.ct[g]=''};
+function renT(i,v){v=v.trim();const o=S.teachers[i].name;if(!v||S.teachers.some(t=>t.name===v)){render();return}S.teachers[i].name=v;mapT(a=>a.map(x=>x===o?v:x));for(const g in S.ct)if(S.ct[g]===o)S.ct[g]=v;all().forEach(b=>{if(b.t===o)b.t=v;if(b.ts)b.ts=b.ts.map(x=>x===o?v:x)});save();render()}
+const delT=i=>dlg('Delete '+S.teachers[i].name+'?','Their subject and restriction assignments will be cleared.',()=>delT0(i));function delT0(i){const o=S.teachers[i].name;S.teachers.splice(i,1);mapT(a=>a.filter(x=>x!==o));save();render()}
+const tsPick=(arr,addFn,rmFn)=>{const av=S.teachers.filter(t=>!arr.includes(t.name));return arr.map((n,k)=>`<span class="chip">${esc(n)}<a onclick="${rmFn}(${k})">✕</a></span>`).join('')+(av.length?`<select onchange="${addFn}(this.value)"><option value="">+ add teacher</option>${av.map(t=>`<option>${esc(t.name)}</option>`).join('')}</select>`:'')};
+const perOf=(si,gi)=>{const s=S.subjects[si],g=S.grades[gi].name;s.per[g]=s.per[g]||{};s.per[g].ts=s.per[g].ts||[];return s.per[g]};
+const coT=b=>{const v=((S.subjects.find(x=>x.name===b.sub)||{}).per||{})[b.c],P=+S.school.periods;return v&&v.co&&v.co.t&&(v.co.days||[]).includes(Math.floor(b.s/P))?[v.co.t]:[]};
+const tset=b=>[b.t,...coT(b)];
+function setCo(si,gi,v){const p=perOf(si,gi);if(!v)delete p.co;else p.co={t:v,days:(p.co&&p.co.days)||[]};save();render()}
+function tgCo(si,gi,d){const p=perOf(si,gi);if(!p.co)return;const a=p.co.days,j=a.indexOf(d);j<0?a.push(d):a.splice(j,1);save();render()}
+const coUI=(si,gi,p)=>{const c=p.co;return`<select onchange="setCo(${si},${gi},this.value)"><option value="">none</option>${S.teachers.map(t=>`<option ${c&&c.t===t.name?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`+(c?`<div style="margin-top:4px">${Array.from({length:+S.school.days},(_,d)=>`<label class="chips" style="cursor:pointer"><input type="checkbox" ${(c.days||[]).includes(d)?'checked':''} onchange="tgCo(${si},${gi},${d})"> ${dayName(d).slice(0,3)}</label>`).join('')}</div>`:'')};
+function addTs(si,gi,v){if(!v)return;const p=perOf(si,gi);if(!p.ts.includes(v))p.ts.push(v);save();render()}
+function rmTs(si,gi,k){perOf(si,gi).ts.splice(k,1);save();render()}
+function p4(){if(!S.grades.length||!S.teachers.length)return'<div class="card"><h2>Subjects</h2><p class="m">Add at least one grade and one teacher first.</p></div>';
+ return`<div class="card"><h2>Subjects</h2><p class="m">Add a subject, then open it to set, for each grade, the periods per week, how many are <b>double periods</b> (always back-to-back, never split by a break) and the teacher(s). If you assign several teachers to one subject in a grade, the lessons are shared between them automatically.</p>
+ <div class="row"><div><label>Subject name</label><input id="sN"></div><button class="b" onclick="addS()">Add subject</button></div></div>
+ ${S.subjects.map((s,i)=>det(s.id,esc(s.name),`<div class="row"><div><label>Subject name</label><input value="${esc(s.name)}" onchange="renS(${i},this.value)"></div><button class="b d" onclick="delS(${i})">Delete subject</button></div>
+ <label>Only on these days (leave all unticked for any day)</label><div class="chips">${Array.from({length:+S.school.days},(_,d)=>`<label><input type="checkbox" ${(s.days||[]).includes(d)?'checked':''} onchange="togD(${i},${d},this.checked)"> ${dayName(d)}</label>`).join('')}</div>
+ <label>Only in these periods (leave all unticked for any period)</label><div class="chips">${Array.from({length:+S.school.periods},(_,p)=>`<label><input type="checkbox" ${(s.pers||[]).includes(p)?'checked':''} onchange="togP(${i},${p},this.checked)"> P${p+1}</label>`).join('')}</div>
+ <div class="row"><div><label>Preferred time (morning = first half of the periods)</label>${sel(`subjects|${i}|when`,[['','Any time'],['am','Morning'],['pm','Afternoon']])}</div><label class="chips"><input type="checkbox" data-p="subjects|${i}|noLast" ${s.noLast?'checked':''}> Avoid last period (heavy subject)</label></div>
+ <table><tr><th class="l">Grade</th><th>Periods / week</th><th>Of which doubles</th><th class="l">Teacher(s)</th><th class="l">Extra teacher on certain days</th></tr>
+ ${S.grades.map((g,gi)=>`<tr><td class="l">${esc(g.name)}</td><td>${inp(`subjects|${i}|per|${g.name}|n`,'number','min=0')}</td><td>${inp(`subjects|${i}|per|${g.name}|d`,'number','min=0')}</td><td class="l">${tsPick((s.per[g.name]||{}).ts||[],`addTs.bind(null,${i},${gi})`,`rmTs.bind(null,${i},${gi})`)}</td><td class="l">${coUI(i,gi,s.per[g.name]||{})}</td></tr>`).join('')}</table>`)).join('')}`}
+function addS(){const n=$('#sN').value.trim();if(n&&!S.subjects.some(s=>s.name===n)){const s={id:uid(),name:n,days:[],per:{}};S.subjects.push(s);UI[s.id]=true}save();render()}
+const delS=i=>dlg('Delete '+S.subjects[i].name+'?','The subject is removed from every grade and group.',()=>delS0(i));function delS0(i){const n=S.subjects[i].name;{S.subjects.splice(i,1);S.par.forEach(g=>g.mem=g.mem.filter(m=>m.sub!==n));S.apart.forEach(g=>g.mem=g.mem.filter(m=>m.sub!==n));save();render()}}
+function renS(i,v){v=v.trim();const o=S.subjects[i].name;if(!v||S.subjects.some(s=>s.name===v)){render();return}S.subjects[i].name=v;all().forEach(b=>{if(b.sub===o)b.sub=v});S.par.concat(S.apart).forEach(g=>g.mem.forEach(m=>{if(m.sub===o)m.sub=v}));save();render()}
+function togP(i,p,on){const s=S.subjects[i];s.pers=(s.pers||[]).filter(x=>x!==p);if(on)s.pers.push(p);save()}
+function togD(i,d,on){const s=S.subjects[i];s.days=(s.days||[]).filter(x=>x!==d);if(on)s.days.push(d);save()}
+const gridBtns=(ri,g,gi)=>{const r=S.restr[ri],cs=r.cells[g.name]||[],sc=S.school;
+ return`<table class="bl"><tr><th></th>${Array.from({length:+sc.periods},(_,p)=>`<th>P${p+1}</th>`).join('')}</tr>
+ ${Array.from({length:+sc.days},(_,d)=>`<tr><th class="l">${dayName(d)}</th>${Array.from({length:+sc.periods},(_,p)=>{const x=cs.includes(d+'-'+p);return`<td style="padding:0"><button class="${x?'x':''}" onclick="tgR(${ri},${gi},${d},${p})">${x?'Blocked':'Open'}</button></td>`}).join('')}</tr>`).join('')}</table>`};
+function p5(){const T=[['','—'],...S.teachers.map(t=>[t.name,t.name])];
+ const gOpts=S.grades.map(g=>`<option>${esc(g.name)}</option>`).join(''),sOpts=S.subjects.map(s=>`<option>${esc(s.name)}</option>`).join('');
+ return`<div class="card"><h2>Restrictions</h2><p class="m">Create named restrictions (e.g. Assembly, Sports), then block periods separately for each grade and optionally assign teacher(s) to that restricted time (they are then busy and can't be given lessons).</p>
+ <div class="row"><div><label>Restriction name</label><input id="rN" placeholder="e.g. Assembly"></div><button class="b" onclick="addR()">Add restriction</button></div></div>
+ ${S.restr.map((r,i)=>det(r.id,esc(r.name),`<div class="row"><div><label>Name</label><input value="${esc(r.name)}" onchange="S.restr[${i}].name=this.value;save();render()"></div><button class="b d" onclick="S.restr.splice(${i},1);save();render()">Delete restriction</button></div>
+ ${S.grades.map((g,gi)=>`<div style="margin:12px 0"><div class="row" style="margin:0 0 4px"><b>${esc(g.name)}</b><button class="b s" onclick="cpR(${i},${gi})">Copy to all grades</button><button class="b s" onclick="clR(${i},${gi})">Clear</button></div>
+ <div style="margin-bottom:6px"><span class="m">Teacher(s) for this restriction in ${esc(g.name)}: </span>${tsPick((r.tg||{})[g.name]||[],`addRt.bind(null,${i},${gi})`,`rmRt.bind(null,${i},${gi})`)}</div>${gridBtns(i,g,gi)}</div>`).join('')}`)).join('')}
+ <div class="card"><h2>Parallel (simultaneous) periods</h2><p class="m">Make 2 or more lessons happen at the same time, in the same grade (e.g. religion classes) or in different grades. They automatically use the periods and double periods you set in Subjects, so there is nothing else to set here. The same teacher can teach all the lessons in a group (for example one teacher taking two grades together); that counts as one period for the teacher.</p>
+ <div class="row"><div><label>Group name</label><input id="pN" placeholder="e.g. Religion"></div><button class="b" onclick="addP()">Add parallel group</button></div></div>
+ ${S.par.map((g,i)=>det(g.id,esc(g.name)+` <span class="m">· ${parPlan(g).P} periods/week together · ${g.mem.length} lessons</span>`,`<div class="row"><div><label>Group name</label><input value="${esc(g.name)}" onchange="S.par[${i}].name=this.value;save();render()"></div>
+ <button class="b d" onclick="S.par.splice(${i},1);save();render()">Delete group</button></div>
+ <p class="m">${parInfo(g)}</p><label>Lessons that run at the same time</label><div>${g.mem.map((m,k)=>`<span class="chip">${esc(m.sub)} – ${esc(m.g)}<a onclick="S.par[${i}].mem.splice(${k},1);save();render()">✕</a></span>`).join('')||'<span class="m">None yet</span>'}</div>
+ <div class="row"><select id="ps${i}">${sOpts}</select><select id="pg${i}">${gOpts}</select><button class="b s" onclick="addPm(${i})">Add lesson</button></div>`)).join('')}
+ <div class="card"><h2>Keep apart (not at the same time)</h2><p class="m">Stop certain lessons from happening at the same time, e.g. PE for different grades sharing one ground, or lab subjects sharing one lab. Choose "All grades" to keep a subject apart across every grade that takes it.</p>
+ <div class="row"><div><label>Group name</label><input id="aN" placeholder="e.g. Shared ground"></div><button class="b" onclick="addA()">Add keep-apart group</button></div></div>
+ ${S.apart.map((g,i)=>det(g.id,esc(g.name)+` <span class="m">· ${g.mem.length} lessons never together</span>`,`<div class="row"><div><label>Group name</label><input value="${esc(g.name)}" onchange="S.apart[${i}].name=this.value;save();render()"></div><button class="b d" onclick="S.apart.splice(${i},1);save();render()">Delete group</button></div>
+ <label>Lessons that must never run at the same time</label><div>${g.mem.map((m,k)=>`<span class="chip">${esc(m.sub)} – ${m.g=='*'?'All grades':esc(m.g)}<a onclick="S.apart[${i}].mem.splice(${k},1);save();render()">✕</a></span>`).join('')||'<span class="m">None yet</span>'}</div>
+ <div class="row"><select id="as${i}">${sOpts}</select><select id="ag${i}"><option value="*">All grades</option>${gOpts}</select><button class="b s" onclick="addAm(${i})">Add lesson</button></div>`)).join('')}
+ <div class="card"><h2>Class teachers</h2><p class="m">Used by the "class teacher takes first period" rule (School step).</p><table><tr><th class="l">Grade</th><th class="l">Class teacher</th></tr>${S.grades.map(g=>`<tr><td class="l">${esc(g.name)}</td><td class="l">${sel('ct|'+g.name,T)}</td></tr>`).join('')}</table></div>`}
+function addR(){const n=$('#rN').value.trim();if(n){const r={id:uid(),name:n,cells:{},tg:{}};S.restr.push(r);UI[r.id]=true}save();render()}
+function tgR(i,gi,d,p){const r=S.restr[i],g=S.grades[gi].name,k=d+'-'+p;r.cells[g]=r.cells[g]||[];const j=r.cells[g].indexOf(k);j<0?r.cells[g].push(k):r.cells[g].splice(j,1);save();render()}
+function cpR(i,gi){const r=S.restr[i],g0=S.grades[gi].name,c=r.cells[g0]||[],t=(r.tg||{})[g0]||[];S.grades.forEach(g=>{r.cells[g.name]=[...c];r.tg[g.name]=[...t]});save();render()}
+function clR(i,gi){S.restr[i].cells[S.grades[gi].name]=[];save();render()}
+function addRt(i,gi,v){if(!v)return;const r=S.restr[i],g=S.grades[gi].name;r.tg[g]=r.tg[g]||[];if(!r.tg[g].includes(v))r.tg[g].push(v);save();render()}
+function rmRt(i,gi,k){S.restr[i].tg[S.grades[gi].name].splice(k,1);save();render()}
+const parPlan=g=>{const pv=m=>((S.subjects.find(x=>x.name===m.sub)||{}).per||{})[m.g]||{},ns=g.mem.map(m=>+pv(m).n||0),ds=g.mem.map(m=>+pv(m).d||0),P=ns.length?Math.min(...ns):0,dd=Math.min(ds.length?Math.min(...ds):0,P>>1);return{P,dd,ss:P-2*dd,mixN:new Set(ns).size>1,mixD:new Set(ds).size>1}};
+const parInfo=g=>{const pl=parPlan(g);if(!g.mem.length)return'Add the lessons below. The periods per week and double periods are taken from the Subjects step automatically.';let t=`Runs together for <b>${pl.P}</b> periods a week${pl.dd?` (${pl.dd} double + ${pl.ss} single)`:''}, taken from Subjects.`;if(pl.mixN)t+=' These lessons have different periods per week, so the smallest number runs together and the rest are normal lessons.';if(pl.mixD)t+=' Their double periods differ, so only the smallest number of doubles runs together.';return t};
+function addP(){const n=$('#pN').value.trim();if(n){const g={id:uid(),name:n,mem:[]};S.par.push(g);UI[g.id]=true}save();render()}
+function addA(){const n=$('#aN').value.trim();if(n){const g={id:uid(),name:n,mem:[]};S.apart.push(g);UI[g.id]=true}save();render()}
+function addAm(i){const sub=$('#as'+i).value,g=$('#ag'+i).value,G=S.apart[i];if(sub&&g&&!G.mem.some(m=>m.sub===sub&&m.g===g))G.mem.push({sub,g});save();render()}
+let agMemo={};const agOf=(c,sub)=>{const k=c+'|'+sub;return agMemo[k]||(agMemo[k]=S.apart.filter(g=>g.mem.some(m=>m.sub===sub&&(m.g===c||m.g==='*'))).map(g=>g.id))};
+const shareAg=(a,b)=>{const x=agOf(a.c,a.sub);return x.length&&agOf(b.c,b.sub).some(g=>x.includes(g))};
+const conf=(a,b)=>a.id!=b.id&&a.s<b.s+b.len&&b.s<a.s+a.len&&!(a.lk&&a.lk===b.lk)&&(tset(a).some(t=>tset(b).includes(t))||shareAg(a,b));
+function addPm(i){const sub=$('#ps'+i).value,g=$('#pg'+i).value,G=S.par[i];if(sub&&g&&!G.mem.some(m=>m.sub===sub&&m.g===g))G.mem.push({sub,g});save();render()}
+/* ---------- solver ---------- */
+function okStatic(g,sub,len,i){const{D,P,brk}=cfg(),d=Math.floor(i/P),p=i%P;if(d>=D||p+len>P)return false;
+ for(let k=1;k<len;k++)if(brk.has(p+k))return false;
+ for(let k=0;k<len;k++)if(restr(g,i+k))return false;
+ const sb=S.subjects.find(x=>x.name===sub);if(!sb)return true;if(sb.days&&sb.days.length&&!sb.days.includes(d))return false;if(sb.pers&&sb.pers.length)for(let k=0;k<len;k++)if(!sb.pers.includes(p+k))return false;return true}
+/* Exact search: fills every period (like Sudoku), most-constrained first, backtracking + restarts */
+function solveDFS(units,strict,ms){const{D,P,brk}=cfg(),N=D*P,t0=Date.now();agMemo={};solveDFS.fails={};const F=solveDFS.fails;
+ const fixed=restrBlocks(),gI={},tI={},sI={},aI={};let G=0,T=0,SU=0,A=0;
+ const gi=c=>gI[c]??(gI[c]=G++),ti=t=>tI[t]??(tI[t]=T++),si=s=>sI[s]??(sI[s]=SU++);
+ S.apart.forEach(a=>aI[a.id]=A++);const coOf=u=>{const v=((S.subjects.find(x=>x.name===u.sub)||{}).per||{})[u.c];return v&&v.co&&v.co.t&&(v.co.days||[]).length?v.co:null};units.forEach(u=>{gi(u.c);si(u.sub);u.ts.forEach(ti);const c=coOf(u);if(c)ti(c.t)});fixed.forEach(b=>ti(b.t));
+ const gn=Object.keys(gI),sn=Object.keys(sI),tn=Object.keys(tI),bm={};units.forEach(u=>{const k=u.lk||u.id;(bm[k]=bm[k]||[]).push(u)});
+ const info=Object.values(bm).map(B=>{const len=B[0].len,st=[];for(let i=0;i<N;i++)if(B.every(u=>okStatic(u.c,u.sub,len,i)))st.push(i);
+  return{B,len,st,gs:B.map(u=>gI[u.c]),ss:B.map(u=>sI[u.sub]),ag:B.map(u=>agOf(u.c,u.sub).map(id=>aI[id])),co:B.map(u=>{const c=coOf(u);return c?{x:tI[c.t],days:c.days}:null})}}),NB=info.length;
+ const tinfo={},sbm={},half=Math.ceil(P/2),sw=+(S.school.spread??4);S.teachers.forEach(x=>tinfo[x.name]=x);S.subjects.forEach(x=>sbm[x.name]=x);
+ const mxD=tn.map(n=>+(tinfo[n]||{}).maxDay||0),mxR=tn.map(n=>+(tinfo[n]||{}).maxRow||0);
+ const tot=new Array(G*SU).fill(0),totLen=new Array(G).fill(0);info.forEach(b=>b.B.forEach((u,j)=>{tot[b.gs[j]*SU+b.ss[j]]++;totLen[b.gs[j]]+=b.len}));
+ const cap=tot.map((n,k)=>{if(!strict)return 99;const sb=sbm[sn[k%SU]],ad=sb&&sb.days&&sb.days.length?(sb.days.filter(d=>d<D).length||D):D;return Math.max(1,Math.ceil(n/ad))});
+ const freeList=gn.map(c=>{const a=[];for(let i=0;i<N;i++)if(okStatic(c,'',1,i))a.push(i);return a}),slack=gn.map((c,g)=>freeList[g].length-totLen[g]);
+ const pp=(sub,p,len)=>{const sb=sbm[sub];if(!sb)return 0;let c=0;if(sb.when=='am'&&p>=half)c+=12;if(sb.when=='pm'&&p<half)c+=12;if(sb.noLast&&p+len>=P)c+=15;return c};
+ const fc=new Int16Array(T),lc=new Int16Array(T),fc0=new Int16Array(T),lc0=new Int16Array(T),fw=+(S.school.fl??1),ef=c=>c>=2?0:c===1?4:10,efl=c=>c>=2?0:c===1?30:80;
+ const seenF=new Set();fixed.forEach(b=>{if(b.off)return;const k=b.t+'@'+b.s;if(seenF.has(k))return;seenF.add(k);const x=tI[b.t];if(b.s%P===0)fc0[x]++;if(b.s%P===P-1)lc0[x]++});
+ const gOcc=new Uint8Array(G*N),tOcc=new Uint8Array(T*N),aOcc=new Uint8Array(Math.max(A,1)*N),cnt=new Uint8Array(G*SU*D),use=new Uint16Array(T*G*SU),done=new Uint8Array(NB),chosen=[],wb=new Float32Array(NB).fill(1),wc=new Float32Array(G*N).fill(1);
+ const put=(b,o,v)=>{const d=Math.floor(o.i/P),sx=new Set();b.B.forEach((u,j)=>{const g=b.gs[j],x=o.pk[j];for(let k=0;k<b.len;k++){gOcc[g*N+o.i+k]=v;tOcc[x*N+o.i+k]=v;for(const a of b.ag[j])aOcc[a*N+o.i+k]=v}cnt[(g*SU+b.ss[j])*D+d]+=v?1:-1;use[(x*G+g)*SU+b.ss[j]]+=v?1:-1;if(!sx.has(x)){sx.add(x);if(o.i%P===0)fc[x]+=v?1:-1;if(o.i%P+b.len===P)lc[x]+=v?1:-1}});(o.pk.ck||[]).forEach(x=>{for(let k=0;k<b.len;k++)tOcc[x*N+o.i+k]=v})};
+ const tFree=(x,i,len)=>{for(let k=0;k<len;k++)if(tOcc[x*N+i+k])return false;
+  if(!mxD[x]&&!mxR[x])return true;const d=Math.floor(i/P),p=i%P,o=x*N+d*P;
+  if(mxD[x]){let n=len;for(let q=0;q<P;q++)if(tOcc[o+q]===1&&(q<p||q>=p+len))n++;if(n>mxD[x])return false}
+  if(mxR[x]){let a=0,z=0;for(let q=p-1;q>=0&&tOcc[o+q]===1&&!brk.has(q+1);q--)a++;for(let q=p+len;q<P&&tOcc[o+q]===1&&!brk.has(q);q++)z++;if(a+len+z>mxR[x])return false}
+  return true};
+ const fits=(b,i)=>{const d=Math.floor(i/P),pk=[];
+  for(let j=0;j<b.B.length;j++){const g=b.gs[j],k0=g*SU+b.ss[j];if(cnt[k0*D+d]>=cap[k0])return null;
+   for(let k=0;k<b.len;k++){if(gOcc[g*N+i+k])return null;for(const a of b.ag[j])if(aOcc[a*N+i+k])return null}
+   let bt=-1,bu=1e9;for(const t of b.B[j].ts){const x=tI[t];if(pk.includes(x)||!tFree(x,i,b.len))continue;const w=use[x*G*SU+k0];if(w<bu){bu=w;bt=x}}
+   if(bt<0)for(const t of b.B[j].ts){const x=tI[t];if(pk.includes(x)&&tFree(x,i,b.len)){bt=x;break}}
+   if(bt<0)return null;pk.push(bt);const cc=b.co[j];if(cc&&cc.days.includes(d)){if(cc.x===bt||pk.includes(cc.x)||(pk.ck||[]).includes(cc.x)||!tFree(cc.x,i,b.len))return null;(pk.ck=pk.ck||[]).push(cc.x)}}
+  return pk};
+ const dcost=(x,d,ex)=>{const o=[];for(let p=0;p<P;p++)o.push(tOcc[x*N+d*P+p]===1||!!(ex&&p>=ex[0]&&p<ex[0]+ex[1]));let c=0,r=0,f=-1,l=-1;
+  for(let p=0;p<P;p++)if(o[p]){r=(p&&!brk.has(p)&&o[p-1])?r+1:1;if(r>2)c+=3*(r-2);if(f<0)f=p;l=p}
+  let g=0;if(f>=0)for(let p=f;p<=l;p++){if(!o[p])g++;else{if(g>2)c+=(g-2)*2;g=0}}return c};
+ const ctOn=!!S.school.ctf;
+ const score=(b,i,pk)=>{let s=Math.random()*3;const d=Math.floor(i/P);b.B.forEach((u,j)=>{s+=sw*(dcost(pk[j],d,[i%P,b.len])-dcost(pk[j],d))+pp(u.sub,i%P,b.len)+10*cnt[(b.gs[j]*SU+b.ss[j])*D+d];const p0=i%P,x=pk[j];if(ctOn&&p0===0){const ct=S.ct[gn[b.gs[j]]];if(ct)s+=ct===tn[x]?-20:6}if(fw){if(p0===0)s+=fw*(ef(fc[x]+1)-ef(fc[x]));if(p0+b.len===P)s+=fw*(ef(lc[x]+1)-ef(lc[x]))}});return s};
+ let nodes=0,limit=0;
+ const oc=new Array(NB),dirty=new Uint8Array(NB).fill(1);
+ const sets=info.map(b=>{const tt=new Set();b.B.forEach(u=>u.ts.forEach(t=>tt.add(tI[t])));b.co.forEach(c=>{if(c)tt.add(c.x)});return{tg:new Set(b.gs),tt,ta:new Set(b.ag.flat())}}),hit=(a,b)=>{for(const x of a)if(b.has(x))return true;return false};
+ const adj=sets.map((s,i)=>{const r=[];sets.forEach((t,j)=>{if(i===j||hit(s.tg,t.tg)||hit(s.tt,t.tt)||hit(s.ta,t.ta))r.push(j)});return r}),touch=bi=>{for(const x of adj[bi])dirty[x]=1};
+ const rec=()=>{if(++nodes>limit||Date.now()-t0>ms)return 0;
+  let mu=1e9,bu=-1,any=false;const optsAll=oc,cover=new Uint16Array(G*N);
+  for(let bi=0;bi<NB;bi++){if(done[bi])continue;any=true;const b=info[bi];let os=oc[bi];
+   if(dirty[bi]||!os){os=[];for(const i of b.st){const pk=fits(b,i);if(pk)os.push({i,pk})}oc[bi]=os;dirty[bi]=0}
+   for(const o of os)for(let j=0;j<b.gs.length;j++)for(let k=0;k<b.len;k++)cover[b.gs[j]*N+o.i+k]++;
+   if(!os.length){const u=b.B[0],k=u.c+' – '+u.sub;F[k]=(F[k]||0)+1;wb[bi]++;return 2}
+   optsAll[bi]=os;const key=os.length/wb[bi]*(1+Math.random()*.2);if(key<mu){mu=key;bu=bi}}
+  if(!any)return 1;
+  let mc=1e9,cc=-1,cg=-1;
+  for(let g=0;g<G;g++){if(slack[g]!==0)continue;for(const s of freeList[g]){if(gOcc[g*N+s])continue;const c=cover[g*N+s];if(!c){const k=gn[g]+' – a free period';F[k]=(F[k]||0)+1;wc[g*N+s]++;return 2}const key=c/wc[g*N+s]*(1+Math.random()*.2);if(key<mc){mc=key;cc=s;cg=g}}}
+  let cand=[];
+  if(mc<mu){for(let bi=0;bi<NB;bi++){if(done[bi])continue;const b=info[bi];optsAll[bi].forEach(o=>{for(let j=0;j<b.gs.length;j++)if(b.gs[j]===cg&&cc>=o.i&&cc<o.i+b.len)cand.push({bi,o})})}}
+  else cand=optsAll[bu].map(o=>({bi:bu,o}));
+  cand.forEach(c=>c.sc=score(info[c.bi],c.o.i,c.o.pk));cand.sort((a,b)=>a.sc-b.sc);
+  for(const c of cand){const b=info[c.bi];put(b,c.o,1);done[c.bi]=1;chosen[c.bi]=c.o;touch(c.bi);const r=rec();if(r===1)return 1;if(r===0)return 0;put(b,c.o,0);done[c.bi]=0;touch(c.bi)}
+  return 2};
+ const improve=()=>{const tEnd=Date.now()+(strict?6000:6500),byLen={};
+  info.forEach((b,bi)=>{if(b.B.length===1){const k=b.gs[0]+'|'+b.len;(byLen[k]=byLen[k]||[]).push(bi)}});
+  const groups=Object.values(byLen).filter(a=>a.length>1);if(!groups.length)return;
+  const flc=ts=>{if(!fw)return 0;let c=0;ts.forEach(x=>c+=efl(fc[x])+efl(lc[x]));return c*fw},stS=info.map(b=>new Set(b.st)),pen=(bi,i)=>pp(info[bi].B[0].sub,i%P,info[bi].len)+25*Math.max(0,cnt[(info[bi].gs[0]*SU+info[bi].ss[0])*D+Math.floor(i/P)]-1),keys=(o,set)=>{const d=Math.floor(o.i/P);[...o.pk,...(o.pk.ck||[])].forEach(x=>set.add(x+','+d))},
+   cst=set=>{let c=0;set.forEach(k=>{const q=k.indexOf(',');c+=dcost(+k.slice(0,q),+k.slice(q+1))});return c};
+  const ctP=(bi,o)=>{if(!ctOn||o.i%P)return 0;const ct=S.ct[gn[info[bi].gs[0]]];return ct?(ct===tn[o.pk[0]]?-20:6):0};
+  const attempt=(bis,slots)=>{const olds=bis.map(bi=>chosen[bi]);for(let k=0;k<bis.length;k++)if(!stS[bis[k]].has(slots[k]))return;
+   bis.forEach((bi,k)=>put(info[bi],olds[k],0));const news=[];let ok=true;
+   for(let k=0;k<bis.length;k++){const pk=fits(info[bis[k]],slots[k]);if(!pk){ok=false;break}const o={i:slots[k],pk};news.push(o);put(info[bis[k]],o,1)}
+   if(!ok){news.forEach((o,k)=>put(info[bis[k]],o,0));bis.forEach((bi,k)=>put(info[bi],olds[k],1));return}
+   const set=new Set(),tsx=new Set();olds.concat(news).forEach(o=>{keys(o,set);o.pk.forEach(x=>tsx.add(x))});
+   const val=arr=>{let c=cst(set)*sw;arr.forEach((o,k)=>c+=pen(bis[k],o.i)+ctP(bis[k],o));if(fw){tsx.forEach(x=>c+=(efl(fc[x])+efl(lc[x]))*fw)}return c};
+   const after=val(news);news.forEach((o,k)=>put(info[bis[k]],o,0));bis.forEach((bi,k)=>put(info[bi],olds[k],1));const before=val(olds);
+   if(after<before||(after===before&&Math.random()<.3)){bis.forEach((bi,k)=>put(info[bi],olds[k],0));news.forEach((o,k)=>put(info[bis[k]],o,1));bis.forEach((bi,k)=>chosen[bi]=news[k])}};
+  const grpOf={};groups.forEach(g=>g.forEach(bi=>grpOf[bi]=g));let need=[],it=0;
+  const refresh=()=>{need=[];if(!fw)return;for(let x=0;x<T;x++){if(fc[x]<2)need.push([x,0]);if(lc[x]<2)need.push([x,1])}};
+  const tMax=Date.now()+14000;let bestDef=1e9,lastGain=Date.now();
+  while(Date.now()<tMax){if(it++%100===0){refresh();const df=need.reduce((q,[x,k])=>q+2-(k?lc[x]:fc[x]),0);if(df<bestDef){bestDef=df;lastGain=Date.now()}if(Date.now()>tEnd&&(!fw||Date.now()-lastGain>2500))break}let g,a,b;
+   if(need.length&&Math.random()<.8){const[x,kind]=need[Math.floor(Math.random()*need.length)],pairs=[];
+    for(const k in grpOf){const o=chosen[k];if(!o||o.pk[0]!==x)continue;const p=o.i%P,L=info[k].len;if(kind?p+L===P:p===0)continue;
+     for(const bj of grpOf[k]){const o2=chosen[bj],p2=o2.i%P;if(o2.pk[0]!==x&&(kind?p2+L===P:p2===0)&&stS[+k].has(o2.i)&&stS[bj].has(o.i))pairs.push([+k,bj])}}
+    if(pairs.length){const q=pairs[Math.floor(Math.random()*pairs.length)];a=q[0];b=q[1];g=grpOf[a]}}
+   if(b===undefined){g=groups[Math.floor(Math.random()*groups.length)];a=g[Math.floor(Math.random()*g.length)];b=g[Math.floor(Math.random()*g.length)]}
+   if(a===b)continue;
+   if(Math.random()<.5&&g.length>2){const e=g[Math.floor(Math.random()*g.length)];if(e===a||e===b)continue;attempt([a,b,e],[chosen[b].i,chosen[e].i,chosen[a].i])}
+   else attempt([a,b],[chosen[b].i,chosen[a].i])}
+  if(fw){const tR=Date.now()+5000,def=()=>{let q=0;for(let x=0;x<T;x++)q+=Math.max(0,2-fc[x])+Math.max(0,2-lc[x]);return q};
+   for(let round=0;round<8&&Date.now()<tR;round++){const d0=def();refresh();
+    for(const[x,kind]of need){if(Date.now()>tR)break;if((kind?lc[x]:fc[x])>=2)continue;
+     for(const k in grpOf){const o=chosen[k];if(!o||o.pk[0]!==x)continue;const p=o.i%P,L=info[k].len;if(kind?p+L===P:p===0)continue;
+      for(const bj of grpOf[k]){const o2=chosen[bj],p2=o2.i%P;if(o2.pk[0]===x||!(kind?p2+L===P:p2===0))continue;
+       attempt([+k,bj],[o2.i,o.i]);if((kind?lc[x]:fc[x])>=2)break;
+       for(const e of grpOf[k]){if(e===+k||e===bj)continue;attempt([+k,bj,e],[chosen[bj].i,chosen[e].i,chosen[+k].i]);if((kind?lc[x]:fc[x])>=2)break}
+       if((kind?lc[x]:fc[x])>=2)break}
+      if((kind?lc[x]:fc[x])>=2)break}}
+    if(def()>=d0)break}}};
+ for(let lim=500;Date.now()-t0<ms;lim=Math.round(lim*1.03)){
+  gOcc.fill(0);tOcc.fill(0);aOcc.fill(0);cnt.fill(0);use.fill(0);done.fill(0);dirty.fill(1);fc.set(fc0);lc.set(lc0);
+  fixed.forEach(b=>{for(let k=0;k<b.len;k++)tOcc[tI[b.t]*N+b.s+k]=b.off?2:1});
+  nodes=0;limit=lim;if(rec()===1){improve();return info.flatMap((b,bi)=>b.B.map((u,j)=>({...u,s:chosen[bi].i,t:tn[chosen[bi].pk[j]]})))}}
+ return null}
+function solve(units,fixed,hint,strict){const{D,P,brk}=cfg(),N=D*P;hint=hint||{};solve.fails={};agMemo={};
+ fixed=[...fixed,...restrBlocks()];const fx=new Set(fixed),t0=Date.now(),bm={};
+ const tot={};[...units,...fixed].forEach(b=>{if(b.c==='__r')return;const k=b.c+'|'+b.sub;(tot[k]=tot[k]||{n:0,sub:b.sub}).n++});
+ const cap={};Object.keys(tot).forEach(k=>{const sb=S.subjects.find(x=>x.name===tot[k].sub),ad=sb&&sb.days&&sb.days.length?sb.days.filter(d=>d<D).length||D:D;cap[k]=Math.max(1,Math.ceil(tot[k].n/ad))});
+ units.forEach(u=>{const k=u.lk||u.id;(bm[k]=bm[k]||[]).push(u)});const bundles=Object.values(bm);
+ const opts=bundles.map(B=>{let o=0;for(let i=0;i<N;i++)if(B.every(u=>okStatic(u.c,u.sub,u.len,i)))o++;return o});
+ const sw=+(S.school.spread??4),tinfo={},sbm={},half=Math.ceil(P/2);S.teachers.forEach(x=>tinfo[x.name]=x);S.subjects.forEach(x=>sbm[x.name]=x);
+ const pp=(sub,p,len)=>{const sb=sbm[sub];if(!sb)return 0;let c=0;if(sb.when=='am'&&p>=half)c+=12;if(sb.when=='pm'&&p<half)c+=12;if(sb.noLast&&p+len>=P)c+=15;return c};
+ const multi=!Object.keys(hint).length;let best=null,bestC=null,nok=0;
+ const dcost=(tmt,d,ex)=>{const o=[];for(let p=0;p<P;p++)o.push(!!(tmt&&tmt[d*P+p])||!!(ex&&p>=ex[0]&&p<ex[0]+ex[1]));let c=0,r=0,f=-1,l=-1;
+  for(let p=0;p<P;p++)if(o[p]){r=(p&&!brk.has(p)&&o[p-1])?r+1:1;if(r>2)c+=3*(r-2);if(f<0)f=p;l=p}
+  let g=0;if(f>=0)for(let p=f;p<=l;p++){if(!o[p])g++;else{if(g>2)c+=(g-2)*2;g=0}}return c};
+ for(let tr=0;tr<300&&Date.now()-t0<(strict?2000:3000);tr++){
+  const cm={},tm={},cnt={},use={},placed=new Set(),dk=b=>b.c+'|'+b.sub+'|'+Math.floor(b.s/P),uk=b=>b.c+'|'+b.sub+'|'+b.t;
+  const add=b=>{cm[b.c]=cm[b.c]||{};tm[b.t]=tm[b.t]||{};for(let k=0;k<b.len;k++){cm[b.c][b.s+k]=b;tm[b.t][b.s+k]=b}cnt[dk(b)]=(cnt[dk(b)]||0)+1;use[uk(b)]=(use[uk(b)]||0)+1;agOf(b.c,b.sub).forEach(g=>{tm['G:'+g]=tm['G:'+g]||{};for(let j=0;j<b.len;j++)tm['G:'+g][b.s+j]=b})};
+  const rm=b=>{for(let k=0;k<b.len;k++){if(cm[b.c][b.s+k]===b)delete cm[b.c][b.s+k];if(tm[b.t][b.s+k]===b)delete tm[b.t][b.s+k]}cnt[dk(b)]--;use[uk(b)]--;agOf(b.c,b.sub).forEach(g=>{for(let j=0;j<b.len;j++)if(tm['G:'+g][b.s+j]===b)delete tm['G:'+g][b.s+j]})};
+  fixed.forEach(add);
+  const tOK=(t,i,len)=>{const x=tinfo[t];if(!x||!(+x.maxDay||+x.maxRow))return true;const d=Math.floor(i/P),p=i%P,tt=tm[t]||{},oc=q=>{const m=tt[d*P+q];return!!m&&!m.off};
+   if(+x.maxDay){let n=len;for(let q=0;q<P;q++)if(oc(q)&&(q<p||q>=p+len))n++;if(n>+x.maxDay)return false}
+   if(+x.maxRow){let a=0,z=0;for(let q=p-1;q>=0&&oc(q)&&!brk.has(q+1);q--)a++;for(let q=p+len;q<P&&oc(q)&&!brk.has(q);q++)z++;if(a+len+z>+x.maxRow)return false}
+   return true};
+  const tpen=(t,i,len)=>{const d=Math.floor(i/P),tt=tm[t];return dcost(tt,d,[i%P,len])-dcost(tt,d)};
+  const totc=()=>{let c=0;for(const t in tm){if(t.startsWith('G:'))continue;for(let d=0;d<D;d++)c+=dcost(tm[t],d)}placed.forEach(b=>c+=pp(b.sub,b.s%P,b.len)/4);return c};
+  const q=bundles.map((B,j)=>({B:B.map(u=>({...u})),k:opts[j]+Math.random()*6})).sort((a,b)=>a.k-b.k).map(x=>x.B);
+  let steps=0,fail=null;
+  while(q.length&&steps++<3000){const B=q.shift(),len=B[0].len;let bs=1e9,bp=null;
+   for(let i=0;i<N;i++){const hits=new Set(),used=new Set(),pick=[];let ok=true,sc=Math.random()*3;
+    for(const u of B){if(!okStatic(u.c,u.sub,len,i)){ok=false;break}
+     if(strict&&(cnt[u.c+'|'+u.sub+'|'+Math.floor(i/P)]||0)>=cap[u.c+'|'+u.sub]){ok=false;break}
+     cm[u.c]=cm[u.c]||{};
+     for(let k=0;k<len;k++){const m=cm[u.c][i+k];if(m){if(fx.has(m)){ok=false;break}hits.add(m)}}
+     if(!ok)break;
+     let bt=null,bc=1e9,bh=null;
+     for(const t of u.ts){if(used.has(t))continue;tm[t]=tm[t]||{};if(!tOK(t,i,len))continue;const th=new Set();let hd=false;
+      for(let k=0;k<len;k++){const m=tm[t][i+k];if(m){if(fx.has(m))hd=true;else th.add(m)}}
+      if(hd)continue;const c=th.size*1000+(use[u.c+'|'+u.sub+'|'+t]||0)*2+Math.random();if(c<bc){bc=c;bt=t;bh=th}}
+     if(bt==null)for(const t of u.ts)if(used.has(t)){bt=t;bh=new Set();break}
+     if(bt==null){ok=false;break}
+     used.add(bt);pick.push(bt);bh.forEach(m=>hits.add(m));
+     for(const g of agOf(u.c,u.sub)){tm['G:'+g]=tm['G:'+g]||{};for(let k=0;k<len;k++){const m=tm['G:'+g][i+k];if(m){if(fx.has(m)){ok=false;break}hits.add(m)}}if(!ok)break}
+     if(!ok)break;
+     sc+=10*(cnt[u.c+'|'+u.sub+'|'+Math.floor(i/P)]||0)+(use[u.c+'|'+u.sub+'|'+bt]||0)*2;
+     if(S.school.ctf&&i%P==0)sc+=S.ct[u.c]===bt?-8:4;
+     sc+=sw*tpen(bt,i,len)+pp(u.sub,i%P,len);
+     if(hint[u.id]===i)sc-=30}
+    if(!ok)continue;sc+=hits.size*1000;
+    if(sc<bs){bs=sc;bp={i,pick,hits:[...hits]}}}
+   if(!bp){fail=B[0];break}
+   const ev=new Set();bp.hits.forEach(m=>{if(m.lk)[...placed].filter(x=>x.lk===m.lk).forEach(x=>ev.add(x));else ev.add(m)});
+   const eb={};ev.forEach(m=>{rm(m);placed.delete(m);const k=m.lk||m.id;(eb[k]=eb[k]||[]).push(m)});Object.values(eb).forEach(b=>q.push(b));
+   B.forEach((u,j)=>{u.s=bp.i;u.t=bp.pick[j];add(u);placed.add(u)})}
+  if(!q.length&&!fail){const r=[...placed].map(b=>({...b}));if(!multi)return r;const c=totc();if(bestC==null||c<bestC){bestC=c;best=r}
+   if(++nok>=12||Date.now()-t0>(strict?1800:2600))return best;continue}
+  const f=fail||(q[0]&&q[0][0]);if(f){const k=f.c+' – '+f.sub;solve.fails[k]=(solve.fails[k]||0)+1}}
+ return best||null}
+function diagnose(units){const{D,P,brk}=cfg(),N=D*P,E=[],by={},tl={},rb=new Set(restrBlocks().map(x=>x.t+'|'+x.s));
+ units.forEach(u=>{(by[u.c+'|'+u.sub]=by[u.c+'|'+u.sub]||[]).push(u);if(u.ts.length==1)(tl[u.ts[0]]=tl[u.ts[0]]||[]).push(u)});
+ for(const k in by){const us=by[k],u=us[0],n=us.reduce((a,x)=>a+x.len,0);let f=0,d2=0;for(let i=0;i<N;i++){if(okStatic(u.c,u.sub,1,i))f++;if(okStatic(u.c,u.sub,2,i))d2++}
+  if(f<n)E.push(`${u.sub} in ${u.c} needs ${n} periods but only ${f} are possible after restrictions and its allowed days.`);
+  if(us.some(x=>x.len==2)&&!d2)E.push(`${u.sub} in ${u.c} has double periods but no two back-to-back free periods exist (breaks, restrictions or day limits are in the way).`)}
+ for(const t in tl){const us=tl[t],seenLk=new Set(),n=us.reduce((a,x)=>{if(x.lk){if(seenLk.has(x.lk))return a;seenLk.add(x.lk)}return a+x.len},0),sl=new Set();us.forEach(u=>{for(let i=0;i<N;i++)if(okStatic(u.c,u.sub,1,i)&&!rb.has(t+'|'+i))sl.add(i)});
+  if(n>sl.size)E.push(`${t} must teach ${n} periods but is only available in ${sl.size} possible periods (check restrictions and subject days).`);
+  {const dl=new Set();us.forEach(u=>{if(u.len===2)dl.add(u.lk||u.id)});if(dl.size){let pairs=0;for(let d=0;d<D;d++){let p=0;while(p<P-1){if(!rb.has(t+'|'+(d*P+p))&&!rb.has(t+'|'+(d*P+p+1))&&!brk.has(p+1)){pairs++;p+=2}else p++}}
+   if(dl.size>pairs)E.push(`${t} has ${dl.size} double periods but only ${pairs} places in the week where two periods in a row are free (duties, unavailable periods and breaks leave no more room). Remove a double period, or free up some of ${t}'s time.`)}}
+  const mt=S.teachers.find(x=>x.name===t);if(mt&&+mt.maxDay&&n>mt.maxDay*D)E.push(`${t} must teach ${n} periods but is limited to ${mt.maxDay} per day (${mt.maxDay*D} per week).`)}
+ const W=[],seen=new Set();units.forEach(u=>{if(u.lk){const k=u.c+'|'+u.lk;if(seen.has(k))return;seen.add(k)}const sb=S.subjects.find(x=>x.name===u.sub);W.push({c:u.c,days:sb&&sb.days&&sb.days.length?sb.days:null,pers:sb&&sb.pers&&sb.pers.length?sb.pers:null,w:u.len})});
+ S.grades.forEach(g=>{const ws=W.filter(x=>x.c===g.name),sets=[Array.from({length:D},(_,d)=>d),...ws.filter(x=>x.days).map(x=>x.days)];
+  sets.forEach(A=>{let need=0,av=0;ws.forEach(x=>{if(x.days?x.days.every(d=>A.includes(d)):A.length==D)need+=x.w});
+   for(const d of A)for(let p=0;p<P;p++)if(!restr(g.name,d*P+p))av++;
+   if(need>av)E.push(`${g.name}: lessons that must fall on ${A.map(dayName).join('/')} need ${need} periods but only ${av} are free there.`)});
+  [...new Set(ws.filter(x=>x.pers).map(x=>x.pers.join(',')))].forEach(q=>{const Q=q.split(',').map(Number);let need=0,av=0;ws.forEach(x=>{if(x.pers&&x.pers.every(p=>Q.includes(p)))need+=x.w});for(let d=0;d<D;d++)for(const p of Q)if(!restr(g.name,d*P+p))av++;
+   if(need>av)E.push(`${g.name}: lessons that must fall in ${Q.map(p=>'P'+(p+1)).join('/')} need ${need} periods but only ${av} are free there.`)})});
+ return[...new Set(E)]}
+function group(list){const o={};S.grades.forEach(g=>o[g.name]=[]);list.forEach(b=>(o[b.c]=o[b.c]||[]).push(b));return o}
+function gen(){$('#msg').innerHTML='<div class="ok">Generating… a very full timetable can take up to 40 seconds.</div>';setTimeout(gen0,40)}
+/* Double periods are a preference: when one genuinely can't fit, split it into two single periods and say so (saved data is never changed) */
+function splitDouble(units,u,splits){const grp=u.lk?units.filter(x=>x.lk===u.lk):[u];if(!grp.length||grp[0].len!==2)return false;
+ const add=grp.map(x=>({...x,id:uid(),len:1,lk:x.lk?x.lk+'b':undefined}));grp.forEach(x=>{x.len=1;if(x.lk)x.lk=x.lk+'a'});units.push(...add);splits.push(u.c+' – '+u.sub);return true}
+function autoSplit(units,splits){const{D,P,brk}=cfg(),N=D*P,dslots=(c,sub)=>{let n=0;for(let i=0;i<N;i++)if(okStatic(c,sub,2,i))n++;return n};
+ units.filter(u=>u.len===2&&!dslots(u.c,u.sub)).forEach(u=>{if(u.len===2)splitDouble(units,u,splits)});
+ const rb=new Set(restrBlocks().map(x=>x.t+'|'+x.s)),byT={};units.forEach(u=>{if(u.len===2&&u.ts.length===1)(byT[u.ts[0]]=byT[u.ts[0]]||[]).push(u)});
+ for(const t in byT){let pairs=0;for(let d=0;d<D;d++){let p=0;while(p<P-1){if(!rb.has(t+'|'+(d*P+p))&&!rb.has(t+'|'+(d*P+p+1))&&!brk.has(p+1)){pairs++;p+=2}else p++}}
+  const seen=new Set(),dl=byT[t].filter(u=>{const k=u.lk||u.id;if(seen.has(k))return false;seen.add(k);return true}),ex=dl.length-pairs;
+  if(ex>0){dl.sort((a,b)=>dslots(a.c,a.sub)-dslots(b.c,b.sub));for(let i=0;i<ex;i++)splitDouble(units,dl[i],splits)}}}
+const splitNote=sp=>{if(!sp.length)return'';const c={};sp.forEach(k=>c[k]=(c[k]||0)+1);const l=Object.entries(c).map(([k,v])=>k+(v>1?' ×'+v:''));return`<div class="err" style="background:#fffbeb;color:#92400e">To fit everything without clashes, ${sp.length} double period${sp.length>1?'s were':' was'} split into two single periods: ${esc(l.slice(0,10).join('; '))}${l.length>10?'…':''}. Your saved data was not changed.</div>`};
+function gen0(){const errs=[],units=[],lkLen={},per=(sub,g)=>((S.subjects.find(x=>x.name===sub)||{}).per||{})[g];
+ const lkD={};S.par.forEach(g=>{const pl=parPlan(g);g.mem.forEach(m=>{const k=m.g+'|'+m.sub;lkLen[k]=(lkLen[k]||0)+pl.P;lkD[k]=(lkD[k]||0)+pl.dd})});
+ S.par.forEach(g=>{if(g.mem.length<2){errs.push(`Parallel group "${g.name}" needs at least 2 lessons.`);return}
+  g.mem.forEach(m=>{const v=per(m.sub,m.g);if(!v||!+v.n)errs.push(`${m.sub} isn't taught in ${m.g} (needed by parallel group "${g.name}").`);else if(!(v.ts||[]).length)errs.push(`Choose a teacher for ${m.sub} in ${m.g}.`)});
+  if(!errs.length){const pl=parPlan(g);for(let s=0;s<pl.dd+pl.ss;s++){const len=s<pl.dd?2:1;g.mem.forEach(m=>units.push({id:uid(),c:m.g,sub:m.sub,ts:per(m.sub,m.g).ts,len,lk:g.id+'-'+s}))}}});
+ S.grades.forEach(g=>S.subjects.forEach(sb=>{const v=(sb.per||{})[g.name];if(!v||!+v.n)return;const n=+v.n,ts=v.ts||[];
+  if(!ts.length){errs.push(`Choose a teacher for ${sb.name} in ${g.name}.`);return}
+  const rem=n-(lkLen[g.name+'|'+sb.name]||0);if(rem<0){errs.push(`${sb.name} in ${g.name}: parallel sessions use more periods than its ${n} per week.`);return}
+  const dbl=Math.min(Math.max(0,(+v.d||0)-(lkD[g.name+'|'+sb.name]||0)),rem>>1);
+  for(let i=0;i<dbl;i++)units.push({id:uid(),c:g.name,sub:sb.name,ts,len:2});for(let i=0;i<rem-2*dbl;i++)units.push({id:uid(),c:g.name,sub:sb.name,ts,len:1})}));
+ const splits=[];if(!errs.length)autoSplit(units,splits);
+ if(!errs.length){const lg={};units.forEach(u=>{if(u.lk&&u.ts.length==1)(lg[u.lk]=lg[u.lk]||[]).push(u.ts[0])});
+  Object.entries(lg).forEach(([k,a])=>{const d=null;if(d){const g=S.par.find(x=>k.startsWith(x.id+'-'));errs.push(`In parallel group "${g?g.name:''}", ${d} is the only teacher for two lessons that run at the same time. Give each lesson a different teacher.`)}})}
+ if(!errs.length){agMemo={};S.par.forEach(g=>S.apart.forEach(a=>{const hit=g.mem.filter(m=>a.mem.some(x=>x.sub===m.sub&&(x.g===m.g||x.g==='*')));if(hit.length>1)errs.push(`Conflict: parallel group "${g.name}" runs ${hit.map(m=>m.sub+' ('+m.g+')').join(' and ')} at the same time, but keep-apart group "${a.name}" says they must never be together.`)}))}
+ if(!errs.length)errs.push(...diagnose(units));
+ if(errs.length){$('#msg').innerHTML=[...new Set(errs)].map(e=>`<div class="err">${esc(e)}</div>`).join('')+(S.par.length&&errs.some(e=>e.includes('free there'))?'<div class="err" style="background:#fffbeb;color:#92400e">Tip: if some of these lessons are meant to run at the same time (for example Sinhala/Tamil), open the Parallel step and check each group\'s <b>Sessions per week</b>. It should equal the number of periods that run together.</div>':'');return}
+ let res=solveDFS(units,true,Math.min(35000,Math.max(10000,units.length*75))),loose=false;if(!res){res=solveDFS(units,false,25000);loose=true}
+ let rounds=0;while(!res&&rounds++<4){const f=Object.entries(solveDFS.fails||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);let did=0;
+  f.forEach(k=>{const u=units.find(x=>x.len===2&&(x.c+' – '+x.sub)===k);if(u&&splitDouble(units,u,splits))did++});
+  if(!did){const ts=new Set();f.forEach(k=>units.filter(x=>(x.c+' – '+x.sub)===k).forEach(x=>x.ts.forEach(t=>ts.add(t))));const cand=units.filter(x=>x.len===2&&x.ts.some(t=>ts.has(t)));if(cand.length){splitDouble(units,cand[Math.floor(Math.random()*cand.length)],splits);did++}}
+  if(!did)break;res=solveDFS(units,false,25000);loose=true}
+ if(!res){const f=Object.entries(solveDFS.fails).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);$('#msg').innerHTML=`<div class="err">Couldn't fit every lesson without clashes. Hardest to place: ${esc(f.join('; '))}. This usually means a teacher is overloaded, too many periods are blocked, a subject is limited to too few days, too many doubles, parallel lessons that share a teacher, or keep-apart rules that leave no free time. Relax one of these for the lessons named.</div>`;return}
+ S.tt=group(res);save();const P=+S.school.periods,rp={};res.forEach(b=>{const k=b.c+' – '+b.sub+' ('+dayName(Math.floor(b.s/P))+')';rp[k]=(rp[k]||0)+1});const rl=Object.keys(rp).filter(k=>rp[k]>1);
+  $('#msg').innerHTML='<div class="ok">Timetable generated with no clashes. Drag tiles to move them; click a tile to edit it.</div>'+splitNote(splits)+(loose&&rl.length?`<div class="err">The timetable is completely full, so a once-per-day layout wasn't possible. These subjects repeat on one day: ${esc(rl.slice(0,12).join('; '))}${rl.length>12?'…':''}. Press Generate again to retry (a new attempt usually finds a once-per-day layout), or reduce a few periods or doubles.</div>`:'');renderOut();$('#out').scrollIntoView({behavior:'smooth'})}
+/* ---------- move / edit ---------- */
+let drag=null;
+function ds(e,id,pos){drag={id,pos};e.dataTransfer.setData('text','x')}
+function dp(e,i){e.preventDefault();document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(drag){mv(view.k,drag.id,i-drag.pos);drag=null}}
+const tsFor=(c,sub,t)=>{const v=((S.subjects.find(x=>x.name===sub)||{}).per||{})[c],a=v&&v.ts&&v.ts.length?v.ts:[t];return a.includes(t)?a:[t,...a]};
+function mv(c,id,ns){agMemo={};const A=all(),bl=S.tt[c].find(b=>b.id==id);if(!bl||ns===bl.s)return;
+ const bun=bl.lk?A.filter(b=>b.lk===bl.lk):[bl],ids=new Set(bun.map(b=>b.id)),rb=restrBlocks();
+ if(bun.some(b=>!okStatic(b.c,b.sub,b.len,ns))){toast("That spot isn't allowed: it crosses a break, hits a restricted period, is the wrong day for this subject, or doesn't fit.");return}
+ if(bun.some(b=>rb.some(x=>x.t===b.t&&x.s>=ns&&x.s<ns+b.len))){toast('A teacher is on restricted duty at that time.');return}
+ const hit=b=>!ids.has(b.id)&&bun.some(m=>b.s<ns+m.len&&ns<b.s+b.len&&(b.c===m.c||b.t===m.t||shareAg(b,m)));
+ const lks=new Set(A.filter(hit).filter(b=>b.lk).map(b=>b.lk)),disp0=A.filter(b=>!ids.has(b.id)&&(hit(b)||(b.lk&&lks.has(b.lk)))),dset=new Set(disp0.map(b=>b.id));
+ const disp=disp0.map(b=>({...b,ts:tsFor(b.c,b.sub,b.t)})),fixed=A.filter(b=>!ids.has(b.id)&&!dset.has(b.id)),moved=bun.map(b=>({...b,s:ns})),hint={};
+ disp.forEach(b=>hint[b.id]=bl.s);
+ const res=solve(disp,[...fixed,...moved],hint,true)||solve(disp,[...fixed,...moved],hint);
+ if(!res){toast('Could not rearrange the other lessons to make room for that move, so nothing was changed.');return}
+ const fin=[...fixed,...moved,...res];if(fin.some((a,x)=>fin.some((b,y)=>y>x&&conf(a,b)))){toast('That move would double-book a teacher (including an extra teacher), so nothing was changed.');return}
+ S.tt=group(fin);save();renderOut();
+ if(disp.length)$('#msg').innerHTML=`<div class="ok">Moved. ${disp.length} other lesson(s) were automatically rearranged to fit.</div>`}
+function openEd(i,bi=0){const g=view.k,P=+S.school.periods,bs=blks(g,i),b=bs[bi];
+ const subs=S.subjects.filter(x=>+((x.per||{})[g]||{}).n||(b&&b.sub===x.name));
+ $('#mod').innerHTML=`<div class="card"><h2>${esc(g)}</h2><p class="m">${esc(dayName(Math.floor(i/P)))} · Period ${i%P+1}${b&&b.len>1?' · double period (both periods change)':''}</p>
+ ${bs.length>1?`<label>Lesson</label><select onchange="openEd(${i},+this.value)">${bs.map((x,k)=>`<option value="${k}" ${k==bi?'selected':''}>${esc(x.sub)}</option>`).join('')}</select>`:''}
+ <label>Subject</label><select id="eS" onchange="edT()"><option value="">— Free —</option>${subs.map(x=>`<option ${b&&b.sub==x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+ <label>Teacher</label><select id="eT">${S.teachers.map(t=>`<option>${esc(t.name)}</option>`).join('')}</select>
+ <div class="row"><button class="b" onclick="saveEd(${i},${bi})">Save</button><button class="b s" onclick="$('#mod').style.display='none'">Cancel</button></div></div>`;
+ $('#mod').style.display='flex';edT(b&&b.t)}
+function edT(want){const sub=$('#eS').value,g=view.k,v=((S.subjects.find(x=>x.name===sub)||{}).per||{})[g];want=(typeof want=='string'&&want)||(v&&v.ts&&v.ts[0]);
+ if(want)$('#eT').value=want;$('#eT').disabled=!sub}
+function saveEd(i,bi,force){agMemo={};const sub=$('#eS').value,t=$('#eT').value,g=view.k,b=blks(g,i)[bi],len=b?b.len:1,s=b?b.s:i;
+ if(sub&&(all().some(x=>x!==b&&x.t===t&&x.s<s+len&&s<x.s+x.len)||restrBlocks().some(x=>x.t===t&&x.s>=s&&x.s<s+len)||(sub&&all().some(x=>x!==b&&x.s<s+len&&s<x.s+x.len&&shareAg({c:g,sub},x))))&&!force){dlg('Save anyway?','This clashes with a teacher duty or a keep-apart rule at this time.',()=>saveEd(i,bi,true),'Save anyway');return}
+ if(b){if(sub){b.sub=sub;b.t=t}else S.tt[g]=S.tt[g].filter(x=>x!==b)}else if(sub)S.tt[g].push({id:uid(),c:g,sub,t,ts:tsFor(g,sub,t),len:1,s:i});
+ save();$('#mod').style.display='none';renderOut()}
+/* ---------- output ---------- */
+let view={m:'c',k:null},scope='one',cmode='color',perPg=2;
+const tnames=()=>[...new Set([...all().flatMap(tset),...restrBlocks().map(b=>b.t)])].sort();
+function grid(kind,key,bw){agMemo={};const{D,P}=cfg(),tm=times().items,rb=restrBlocks();
+ const mk=(lines,bg,c,x)=>({lines,t:lines.map(l=>l.a+(l.b?'\n'+l.b:'')).join('\n'),bg:bw?(c=='blk'?'#E5E7EB':''):bg,c,...x});
+ const cell=(d,p)=>{const i=d*P+p;
+  if(kind=='c'){const r=restr(key,i);if(r)return mk([{a:r.name,b:((r.tg||{})[key]||[]).join('\n')}],'#FECACA','blk');
+   const bs=blks(key,i);if(!bs.length)return{t:'',i};
+   const clash=bs.some(b=>all().some(x=>conf(b,x)));
+   return mk(bs.map(b=>({a:b.sub,b:tset(b).join('\n')})),clash?'':subCol(bs[0].sub),clash?'clash':'',{i,id:bs[0].id,pos:i-bs[0].s})}
+  const bs=all().filter(x=>tset(x).includes(key)&&i>=x.s&&i<x.s+x.len);if(bs.length)return mk(bs.map(b=>({a:b.sub,b:b.c})),grCol(bs[0].c),'');
+  const rs=rb.filter(x=>x.t===key&&x.s===i);if(rs.length)return mk([{a:rs[0].rn,b:[...new Set(rs.map(x=>x.g))].join(', ')}],'#FECACA','blk');
+  return{t:''}};
+ const brk=it=>({t:it.label,c:'brk'});
+ if(S.school.layout=='cols')return{head:['Period',...Array.from({length:D},(_,d)=>dayName(d))],body:tm.map(it=>[{t:it.label,c:'l'},...Array.from({length:D},(_,d)=>it.t=='b'?brk(it):cell(d,it.i))])};
+ return{head:['Day',...tm.map(it=>it.label)],body:Array.from({length:D},(_,d)=>[{t:dayName(d),c:'l'},...tm.map(it=>it.t=='b'?brk(it):cell(d,it.i))])}}
+const cellHtml=c=>c.lines?c.lines.map(l=>`<div class="ma">${esc(l.a)}</div><div class="sb">${esc(l.b).replace(/\n/g,'<br>')}</div>`).join(''):esc(c.t).replace(/\n/g,'<br>');
+function renderOut(){if(!S.tt){$('#out').innerHTML='';return}
+ const keys=view.m=='c'?classes().map(c=>c.key).filter(k=>S.tt[k]):tnames();
+ if(!keys.includes(view.k))view.k=keys[0];
+ const g=grid(view.m,view.k,false);
+ $('#out').innerHTML=`<div class="card"><h2>Timetables</h2><p class="m">Class view: drag a tile onto another period to move it (other lessons rearrange automatically; doubles and parallel lessons move together). Click a tile to change its subject/teacher. Orange = teacher double-booked.</p><div class="row">
+ <select onchange="view.m=this.value;view.k=null;renderOut()"><option value="c" ${view.m=='c'?'selected':''}>Class view</option><option value="t" ${view.m=='t'?'selected':''}>Teacher view</option></select>
+ <select onchange="view.k=this.value;renderOut()">${keys.map(k=>`<option ${k==view.k?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
+ <div class="row"><span class="m">Download:</span><select onchange="scope=this.value"><option value="one" ${scope=='one'?'selected':''}>This timetable</option><option value="c" ${scope=='c'?'selected':''}>All classes</option><option value="t" ${scope=='t'?'selected':''}>All teachers</option></select>
+ <select onchange="cmode=this.value"><option value="color" ${cmode=='color'?'selected':''}>Colour</option><option value="bw" ${cmode=='bw'?'selected':''}>Black &amp; white</option></select><select onchange="perPg=+this.value"><option value="1" ${perPg==1?'selected':''}>1 timetable per page</option><option value="2" ${perPg==2?'selected':''}>2 timetables per page</option></select>
+ <button class="b" onclick="dl('pdf')">PDF</button><button class="b s" onclick="dl('doc')">Word</button><button class="b s" onclick="dl('xls')">Excel</button></div>
+ <table><tr>${g.head.map(h=>`<th>${esc(h).replace(/\n/g,'<br>')}</th>`).join('')}</tr>${g.body.map(r=>`<tr>${r.map(c=>{const e=c.id!=null;
+  return`<td class="${c.c||''} ${e?'ed':''} ${c.c=='l'?'rh':''}" ${c.bg?`style="background:${c.bg}"`:''} ${e?`draggable="true" ondragstart="ds(event,'${c.id}',${c.pos})" onclick="openEd(${c.i})"`:''} ${c.i!=null&&view.m=='c'?`ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dp(event,${c.i})" ${e?'':`onclick="openEd(${c.i})"`}`:''}>${cellHtml(c)}</td>`}).join('')}</tr>`).join('')}</table></div>${renderFree()}`}
+/* ---------- summary ---------- */
+function sumData(){const{D,P}=cfg(),per=(sb,g)=>((S.subjects.find(x=>x.name===sb)||{}).per||{})[g]||{},subs=S.subjects.filter(sb=>S.grades.some(g=>+per(sb.name,g.name).n));
+ const rows=S.grades.map(g=>{let tot=0;const cells=subs.map(sb=>{const v=per(sb.name,g.name),n=+v.n||0;tot+=n;return{n,d:+v.d||0}});
+  let sav=0;S.par.forEach(pg=>{const c=pg.mem.filter(m=>m.g===g.name).length;if(c>1)sav+=(c-1)*parPlan(pg).P});
+  const bl=new Set();S.restr.forEach(r=>(r.cells[g.name]||[]).forEach(k=>{const[d,p]=k.split('-').map(Number);if(d<D&&p<P)bl.add(k)}));
+  const free=D*P-bl.size,need=tot-sav;return{g:g.name,cells,tot,sav,need,blocked:bl.size,free,diff:free-need}});
+ return{subs,rows,D,P}}
+const flCount=name=>{if(!S.tt)return null;const P=+S.school.periods,seen=new Set();let f=0,l=0;all().forEach(b=>{if(tset(b).includes(name)){if(b.s%P===0)f++;if(b.s%P+b.len===P)l++}});restrBlocks().forEach(x=>{if(x.t===name&&!x.off&&!seen.has(x.s)){seen.add(x.s);if(x.s%P===0)f++;if(x.s%P===P-1)l++}});return{f,l}};
+const flCell=c=>`<td style="font-weight:700;color:${c>=2?'#16a34a':c===1?'#d97706':'#dc2626'}">${c}</td>`;
+function p6(){const{subs,rows,D,P}=sumData(),th='style="font-size:12px"',ok=rows.every(r=>r.diff>=0);
+ const tr=S.teachers.map(t=>{const w=workload(t.name);return`<tr><td class="l">${esc(t.name)}</td><td><b>${w.n}</b></td>${(fl=>fl?flCell(fl.f)+flCell(fl.l):'<td>–</td><td>–</td>')(flCount(t.name))}<td class="l m" style="font-size:12px">${Object.entries(w.by).map(([k,v])=>esc(k)+' '+v).join(' · ')||'–'}</td></tr>`}).join('');
+ return`<div class="card"><h2>Summary</h2><p class="m">Everything below is worked out from the other steps. The school week has <b>${D} days × ${P} periods = ${D*P}</b> periods. <b>Periods needed</b> counts lessons that run at the same time (parallel groups) once, and <b>Free</b> is the week minus the periods blocked by restrictions.</p>
+ <div class="${ok?'ok':'err'}" style="margin-bottom:12px">${ok?'Every grade fits in its free periods.':'Some grades have more periods than free slots (shown in red). Reduce their periods in Subjects, or free up restricted periods.'}</div>
+ <table><tr><th class="l">Grade</th>${subs.map(s=>`<th ${th}>${esc(s.name)}</th>`).join('')}<th>Total listed</th><th>Shared (parallel)</th><th>Periods needed</th><th>Blocked</th><th>Free</th><th>Spare</th></tr>
+ ${rows.map(r=>`<tr><td class="l"><b>${esc(r.g)}</b></td>${r.cells.map(c=>`<td>${c.n?c.n+(c.d?` <span class="m" style="font-size:11px">(${c.d}d)</span>`:''):'–'}</td>`).join('')}<td>${r.tot}</td><td>${r.sav||'–'}</td><td><b>${r.need}</b></td><td>${r.blocked}</td><td>${r.free}</td><td style="font-weight:700;color:${r.diff<0?'#dc2626':'#16a34a'}">${r.diff<0?(-r.diff)+' over':r.diff}</td></tr>`).join('')}
+ <tr><td class="l"><b>All grades</b></td>${subs.map((s,i)=>`<td><b>${rows.reduce((a,r)=>a+r.cells[i].n,0)}</b></td>`).join('')}<td><b>${rows.reduce((a,r)=>a+r.tot,0)}</b></td><td>${rows.reduce((a,r)=>a+r.sav,0)||'–'}</td><td><b>${rows.reduce((a,r)=>a+r.need,0)}</b></td><td>${rows.reduce((a,r)=>a+r.blocked,0)}</td><td>${rows.reduce((a,r)=>a+r.free,0)}</td><td></td></tr></table>
+ <p class="m" style="margin-top:8px">(Nd) = how many of those periods are double periods.</p></div>
+ <div class="card"><h2>Lessons per teacher</h2><p class="m">Periods per week for each teacher, including restricted-period duties. If a teacher is in two or more lessons that run at the same time, that period is counted once.</p>
+ <table><tr><th class="l">Teacher</th><th>Lessons / week</th><th>First period</th><th>Last period</th><th class="l">Made up of</th></tr>${tr}</table></div>`}
+/* ---------- free teachers summary ---------- */
+let freeF='';
+function freeGrid(f){const{D,P}=cfg(),tm=times().items,A=all(),rb=restrBlocks(),busy=new Set();
+ A.forEach(b=>tset(b).forEach(t=>{for(let k=0;k<b.len;k++)busy.add(t+'@'+(b.s+k))}));rb.forEach(x=>busy.add(x.t+'@'+x.s));
+ const pool=S.teachers.filter(t=>!t.noFree).map(t=>t.name).filter(n=>!f||S.subjects.some(sb=>sb.name===f&&Object.values(sb.per||{}).some(v=>(v.ts||[]).includes(n))));
+ const cell=(d,p)=>{const i=d*P+p,fr=pool.filter(n=>!busy.has(n+'@'+i));return{t:fr.join('\n')||'–',c:'fr'}},brk=it=>({t:it.label,c:'brk'});
+ if(S.school.layout=='cols')return{head:['Period',...Array.from({length:D},(_,d)=>dayName(d))],body:tm.map(it=>[{t:it.label,c:'l'},...Array.from({length:D},(_,d)=>it.t=='b'?brk(it):cell(d,it.i))])};
+ return{head:['Day',...tm.map(it=>it.label)],body:Array.from({length:D},(_,d)=>[{t:dayName(d),c:'l'},...tm.map(it=>it.t=='b'?brk(it):cell(d,it.i))])}}
+function tgFree(i){S.teachers[i].noFree=!S.teachers[i].noFree;save();renderOut()}
+function renderFree(){const g=freeGrid(freeF),nh=S.teachers.filter(t=>t.noFree).length;
+ return`<div class="card"><h2>Free teachers</h2><p class="m">Under each period, the teachers who have no lesson or duty at that time. Pick a subject to see only the teachers who teach it.</p>
+ ${det('freeEx','Hide teachers from this list'+(nh?` <span class="m">· ${nh} hidden</span>`:''),`<p class="m">Tick any teacher you want removed from the Free teachers table completely (for example the principal or a placeholder).</p><div>${S.teachers.map((t,i)=>`<label class="chips" style="cursor:pointer"><input type="checkbox" ${t.noFree?'checked':''} onchange="tgFree(${i})"> ${esc(t.name)}</label>`).join('')}</div>`)}
+ <div class="row"><select onchange="freeF=this.value;renderOut()"><option value="">All teachers</option>${S.subjects.map(s=>`<option ${s.name===freeF?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+ <button class="b" onclick="dlFree('pdf')">PDF</button><button class="b s" onclick="dlFree('doc')">Word</button><button class="b s" onclick="dlFree('xls')">Excel</button></div>
+ <table><tr>${g.head.map(h=>`<th>${esc(h).replace(/\n/g,'<br>')}</th>`).join('')}</tr>${g.body.map(r=>`<tr>${r.map(c=>`<td class="${c.c||''} ${c.c=='l'?'rh':''}" ${c.c=='fr'?'style="font-size:12px;text-align:left;vertical-align:top"':''}>${esc(c.t).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</table></div>`}
+function dlFree(f){const o=scope;scope='free';try{dl(f)}finally{scope=o}}
+/* ---------- downloads (PDF / Word / Excel) ---------- */
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),FONT='Arial';
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function dl(fmt){const bw=cmode=='bw',L=[],add=(m,k)=>L.push({title:(m=='c'?'':'Teacher: ')+k,ct:m=='c'?(S.ct[k]||''):'',g:grid(m,k,bw)});
+ if(scope=='free')L.push({title:'Free teachers'+(freeF?' – '+freeF:''),g:freeGrid(freeF)});else if(scope=='one')add(view.m,view.k);else if(scope=='c')classes().forEach(c=>S.tt[c.key]&&add('c',c.key));else tnames().forEach(t=>add('t',t));
+ const two=L.length>1&&perPg==2,nm=(scope=='free'?'free-teachers':scope=='one'?L[0].title.replace(/[^\w]+/g,'-'):scope=='c'?'class-timetables':'teacher-timetables')+(bw?'-bw':''),sub=S.school.name+(S.school.term?' · '+S.school.term:'');
+ const H=bw?{bg:'#E0E0E0',fg:'#141826'}:{bg:'#4F46E5',fg:'#FFFFFF'},RH=bw?'#F0F0F0':'#EEF0FF';
+ if(fmt=='pdf'){if(!window.jspdf){toast('PDF library could not load (check your internet connection).');return}
+  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  L.forEach((it,n)=>{const sl=two?n%2:0,Y=sl*105,rH=two?Math.max(6,Math.min(12.5,70/(it.g.body.length||1))):15;if(n&&!sl)doc.addPage();
+   doc.setFont('helvetica','bold');doc.setFontSize(two?14:18);doc.setTextColor(20,24,38);doc.text(it.title,10,Y+(two?10:15));
+   doc.setFont('helvetica','normal');doc.setFontSize(two?8:10);doc.setTextColor(100,110,125);doc.text(sub+(it.ct?' · Class teacher: '+it.ct:''),10,Y+(two?15:21));
+   const body=it.g.body.map(r=>r.map(c=>{const st={},o={content:c.t,styles:st};
+    if(c.lines){o.content='';o.c=c;st.fillColor=c.bg?rgb(c.bg):[255,255,255];st.minCellHeight=Math.max(rH,c.lines.reduce((a,l)=>a+(two?6:8.5)+((l.b||'').split('\n').length-1)*(two?2.6:3.4),0)+3)}
+    else if(c.c=='brk'){st.fillColor=[243,244,246];st.textColor=[107,114,128];st.fontSize=8}
+    else if(c.c=='l'){st.fontStyle='bold';st.fontSize=10;st.fillColor=rgb(RH)}
+    else if(c.c=='fr'){st.fontSize=7;st.halign='left';st.valign='top'}
+    else st.minCellHeight=rH;return o}));
+   doc.autoTable({head:[it.g.head.map(String)],body,startY:Y+(two?18:26),margin:{left:10,right:10,bottom:2},theme:'grid',
+    styles:{font:'helvetica',halign:'center',valign:'middle',fontSize:two?8:9,cellPadding:two?1:1.5,lineColor:[110,110,120],lineWidth:.25,textColor:[20,24,38]},
+    headStyles:{fillColor:rgb(H.bg),textColor:rgb(H.fg),fontStyle:'bold',fontSize:9},columnStyles:{0:{cellWidth:24}},
+    didDrawCell:d=>{const c=d.cell.raw&&d.cell.raw.c;if(d.section!=='body'||!c||!c.lines)return;
+     let yy;const w=d.cell.width-2,ex=two?2.6:3.4,hh=c.lines.map(l=>(two?6:8)+((l.b||'').split('\n').length-1)*ex),y0=d.cell.y+(d.cell.height-hh.reduce((a,x)=>a+x,0))/2,cx=d.cell.x+d.cell.width/2;yy=y0;
+     c.lines.forEach((l,j)=>{const y=yy;yy+=hh[j];let fs=two?8.5:10.5;doc.setFont('helvetica','bold');doc.setFontSize(fs);while(fs>6&&doc.getTextWidth(l.a)>w){fs-=.5;doc.setFontSize(fs)}
+      doc.setTextColor(20,24,38);doc.text(l.a,cx,y+(two?2.8:3.6),{align:'center'});
+      if(l.b){doc.setFont('helvetica','normal');doc.setTextColor(71,85,105);l.b.split('\n').forEach((bl,k)=>{let f=two?6:7.5;doc.setFontSize(f);while(f>5&&doc.getTextWidth(bl)>w){f-=.5;doc.setFontSize(f)}doc.text(bl,cx,y+(two?5.3:7)+k*ex,{align:'center'})})}})}})});
+  doc.save(nm+'.pdf')}
+ else if(fmt=='xls'){if(!window.ExcelJS){toast('Excel library could not load (check your internet connection).');return}
+  let wsCur,rEnd=0;const wb=new ExcelJS.Workbook(),used={},bd={style:'thin',color:{argb:'FF777777'}},border={top:bd,left:bd,bottom:bd,right:bd},fill=h=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+h.slice(1)}});
+  L.forEach((it,li)=>{const sl=two?li%2:0,r0=sl?rEnd+2:0,nt=x=>x.title.replace(/^(Class |Teacher: )/,''),n=(nt(it)+(two&&L[li+1]?' + '+nt(L[li+1]):'')).replace(/[\\/?*\[\]:]/g,'').slice(0,28)||'Sheet';let k=n,j=1;if(!sl){while(used[k])k=n+(++j);used[k]=1}
+   const ws=sl?wsCur:(wsCur=wb.addWorksheet(k,{views:[{showGridLines:false}],properties:{tabColor:{argb:'FF'+H.bg.slice(1)}},headerFooter:{oddFooter:'&L&8'+sub.replace(/&/g,'&&')+'&R&8Page &P of &N'},pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:two?1:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.6,header:.2,footer:.25}}}));
+   ws.getCell('A'+(r0+1)).value=it.title;ws.getCell('A'+(r0+1)).font={name:FONT,bold:true,size:16};ws.getCell('A'+(r0+2)).value=sub+(it.ct?' · Class teacher: '+it.ct:'');ws.getCell('A'+(r0+2)).font={name:FONT,size:10,color:{argb:'FF646E7D'}};
+   ws.mergeCells(r0+1,1,r0+1,it.g.head.length);ws.mergeCells(r0+2,1,r0+2,it.g.head.length);ws.getRow(r0+1).height=24;
+   const hrow=ws.getRow(r0+4);it.g.head.forEach((h,x)=>{const c=hrow.getCell(x+1);c.value=String(h);c.font={name:FONT,bold:true,size:10,color:{argb:'FF'+H.fg.slice(1)}};c.fill=fill(H.bg);c.border=border;c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});hrow.height=34;
+   it.g.body.forEach((r,y)=>{const row=ws.getRow(r0+5+y);let mx=1;r.forEach((c,x)=>{const cl=row.getCell(x+1);cl.border=border;cl.alignment={horizontal:'center',vertical:'middle',wrapText:true};
+    if(c.lines){mx=Math.max(mx,c.lines.reduce((a,l)=>a+1+((l.b||'').split('\n').length-1)*.5,0));const rt=[];c.lines.forEach((l,q)=>{rt.push({text:l.a+'\n',font:{name:FONT,bold:true,size:12,color:{argb:'FF141826'}}});rt.push({text:(l.b||'')+(q<c.lines.length-1?'\n':''),font:{name:FONT,size:9,color:{argb:'FF475569'}}})});cl.value={richText:rt};if(c.bg)cl.fill=fill(c.bg)}
+    else{cl.value=c.t;cl.font={name:FONT,size:c.c=='brk'?9:10,bold:c.c=='l',color:{argb:c.c=='brk'?'FF6B7280':'FF141826'}};if(c.c=='l')cl.fill=fill(RH);if(c.c=='brk')cl.fill=fill('#F3F4F6');if(c.c=='fr'){cl.alignment={horizontal:'left',vertical:'top',wrapText:true};cl.font.size=8;mx=Math.max(mx,String(c.t).split('\n').length*.45)}}});row.height=Math.max(two?26:42,mx*34)});
+   {const nc=it.g.head.length,w0=14,wo=Math.round(w0*(253/Math.max(1,nc-1))/24);it.g.head.forEach((_,x)=>ws.getColumn(x+1).width=x?wo:w0)};rEnd=r0+5+it.g.body.length});
+  wb.xlsx.writeBuffer().then(b=>dlBlob(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nm+'.xlsx'))}
+ else{if(!window.docx){toast('Word library could not load (check your internet connection).');return}
+  docx.Packer.toBlob(docxDoc(L,H,RH,sub,two)).then(bl=>dlBlob(bl,nm+'.docx'))}}
+function docxDoc(L,H,RH,sub,two){const D=window.docx,hx=c=>String(c).replace('#',''),mm=x=>Math.round(x*56.7),W=15704,
+ bd={style:D.BorderStyle.SINGLE,size:4,color:'777777'},bds={top:bd,bottom:bd,left:bd,right:bd},sh=c=>({type:D.ShadingType.CLEAR,fill:hx(c),color:'auto'}),
+ runs=(t,o)=>String(t==null?'':t).split('\n').map((s,i)=>new D.TextRun({text:s,break:i?1:0,font:FONT,...o})),
+ par=(ch,o,sz)=>new D.Paragraph({alignment:D.AlignmentType.CENTER,spacing:two&&sz?{before:0,after:0,line:Math.round(sz*11),lineRule:D.LineRuleType.EXACT}:{before:0,after:0},children:ch,...o}),kids=[];
+ L.forEach((it,n)=>{const sl=two?n%2:0,nc=it.g.head.length,wo=Math.floor((W-1500)/Math.max(1,nc-1)),cw=it.g.head.map((_,i)=>i?wo:1500),rH=mm(two?Math.max(6,Math.min(12.5,70/(it.g.body.length||1))):15);
+  kids.push(new D.Paragraph({pageBreakBefore:!!n&&!sl,spacing:{before:sl?300:0,after:0},children:[new D.TextRun({text:it.title,bold:true,size:two?26:36,font:FONT,color:'141826'})]}),
+   new D.Paragraph({spacing:{after:120},children:[new D.TextRun({text:sub+(it.ct?' · Class teacher: '+it.ct:''),size:20,font:FONT,color:'646E7D'})]}),
+   new D.Table({width:{size:W,type:D.WidthType.DXA},columnWidths:cw,layout:D.TableLayoutType.FIXED,rows:[
+    new D.TableRow({tableHeader:true,cantSplit:true,children:it.g.head.map((x,i)=>new D.TableCell({width:{size:cw[i],type:D.WidthType.DXA},borders:bds,verticalAlign:D.VerticalAlign.CENTER,shading:sh(H.bg),children:[par(runs(x,{bold:true,size:18,color:hx(H.fg)}))]}))}),
+    ...it.g.body.map(r=>new D.TableRow({cantSplit:true,height:{value:rH,rule:D.HeightRule.ATLEAST},children:r.map((c,i)=>{const bg=c.bg||(c.c=='brk'?'#F3F4F6':c.c=='l'?RH:''),fr=c.c=='fr',
+      ch=c.lines?c.lines.flatMap(l=>[par(runs(l.a,{bold:true,size:two?17:21,color:'141826'}),0,17),...(l.b?[par(runs(l.b,{size:two?12:15,color:'475569'}),0,12)]:[])]):[par(runs(c.t,{bold:c.c=='l',size:c.c=='brk'?16:fr?14:two?16:20,color:c.c=='brk'?'6B7280':'141826'}),fr?{alignment:D.AlignmentType.LEFT}:{},16)];
+      return new D.TableCell({width:{size:cw[i],type:D.WidthType.DXA},borders:bds,verticalAlign:fr?D.VerticalAlign.TOP:D.VerticalAlign.CENTER,margins:{top:two?10:30,bottom:two?10:30,left:50,right:50},shading:bg?sh(bg):undefined,children:ch})})}))]}));
+  if(n==L.length-1)kids.push(new D.Paragraph(''))});
+ return new D.Document({creator:'School Timetable Maker',title:L[0]?L[0].title:'Timetable',styles:{default:{document:{run:{font:FONT,size:20}}}},
+  sections:[{properties:{page:{size:{width:11906,height:16838,orientation:D.PageOrientation.LANDSCAPE},margin:{top:454,bottom:454,left:567,right:567}}},children:kids}]})}
+function saveFile(){const d={...S};delete d._ok;dlBlob(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),'timetable-data-'+(S.school.name||'school').replace(/[^\w]+/g,'-')+'.json')}
+function loadFile(inp){const f=inp.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.school||!Array.isArray(d.grades)||!Array.isArray(d.subjects))throw 0;
+  S=Object.assign(def(),d);mig();save();$('#msg').innerHTML='<div class="ok">Data loaded. You can edit everything and regenerate, or view the saved timetables below.</div>';render()}
+  catch(e){toast('That file is not a valid timetable data file.')}inp.value=''};rd.readAsText(f)}
+function resetAll(){dlg('Reset everything?','Make sure you have saved your data to a file first. Resetting deletes all your data and can\'t be undone.',()=>{S=def();save();$('#msg').innerHTML='';render()},'Reset data')}
+function dlg(t,x,ok,lbl){const o=document.createElement('div');o.className='ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.innerHTML=`<div class="card"><h2>${esc(t)}</h2><p class="m" style="margin:6px 0 18px">${esc(x)}</p><div class="row" style="justify-content:flex-end;margin:0"><button class="b s" data-k="0">Cancel</button><button class="b d" data-k="1">${esc(lbl||'Delete')}</button></div></div>`;
+ const c=()=>{o.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key=='Escape')c()},q=k=>o.querySelector('[data-k="'+k+'"]');
+ document.addEventListener('keydown',kd);o.onclick=e=>{if(e.target===o)c()};q(0).onclick=c;q(1).onclick=()=>{c();ok()};document.body.appendChild(o);q(0).focus()}
+let toastT;function toast(m){let e=$('.toast');if(!e){e=document.createElement('div');e.className='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',5000)}
+
+const PK='ttm-prefs',PD={ts:'1',th:'light',fn:'',rm:0,cb:0,fc:0},PAL0=[...PAL],CB=['#9AD0F2','#F7C97E','#9ADBC4','#F5EA92','#8FB4E3','#EDB48A','#E3B5D2','#D2D2D2','#B5E0A8','#F2A9A0','#C3C8F0','#E8D3A6'];
+let PR;try{PR={...PD,...JSON.parse(localStorage.getItem(PK))}}catch(e){PR={...PD}}
+function applyPr(){const r=document.documentElement,d=r.dataset;d.th=PR.th;d.fn=PR.fn;d.rm=PR.rm?1:'';d.fc=PR.fc?1:'';r.style.setProperty('--z',PR.ts);PAL.splice(0,PAL.length,...(PR.cb?CB:PAL0));try{localStorage.setItem(PK,JSON.stringify(PR))}catch(e){}}
+function openSet(){const o=document.createElement('div');o.className='ov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','sth');
+ const seg=(k,a)=>`<div class="seg" role="radiogroup">${a.map(([v,l])=>`<button type="button" role="radio" aria-checked="${String(PR[k])==v}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`,
+ sw=(k,l,t)=>`<label class="chips sw"><input type="checkbox" data-s="${k}" ${PR[k]?'checked':''}> <span>${l}<small class="m">${t}</small></span></label>`;
+ o.innerHTML=`<div class="card set"><h2 id="sth">Settings</h2><p class="m" style="margin:2px 0 6px">Saved on this device.</p>
+ <label>Text size</label>${seg('ts',[['1','Default'],['1.15','Large'],['1.3','Extra large']])}
+ <label>Theme</label>${seg('th',[['light','Light'],['dark','Dark'],['hc','High contrast']])}
+ <label>Font</label>${seg('fn',[['','Standard'],['easy','Easy-read']])}
+ <div style="margin-top:12px">${sw('cb','Colour-blind-friendly colours','Safer tile colours. Subject names are always shown too.')}${sw('fc','Strong focus outline','Makes the keyboard focus easier to see.')}${sw('rm','Reduce motion','Turns off animations and transitions.')}</div>
+ <div class="row" style="justify-content:space-between;margin:16px 0 0"><button class="b s" data-a="rs">Restore defaults</button><button class="b" data-a="ok">Done</button></div></div>`;
+ const c=()=>{o.remove();document.removeEventListener('keydown',kd)},kd=e=>{if(e.key=='Escape')c()};
+ o.onclick=e=>{if(e.target===o)return c();const t=e.target.closest('button,input');if(!t)return;const a=t.dataset;
+  if(a.a=='ok')return c();if(a.a=='rs'){PR={...PD};applyPr();render();c();return openSet()}
+  if(a.k){PR[a.k]=a.v;o.querySelectorAll('[data-k="'+a.k+'"]').forEach(b=>b.setAttribute('aria-checked',b===t))}
+  if(a.s)PR[a.s]=t.checked?1:0;applyPr();render()};
+ document.addEventListener('keydown',kd);document.body.appendChild(o);o.querySelector('[data-a=ok]').focus()}
+applyPr();
+render();
+</script></body></html>
